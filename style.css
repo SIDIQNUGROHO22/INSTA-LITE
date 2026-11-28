@@ -87,6 +87,11 @@ button, input, select, textarea {
 /* ==========================================================================
    2. Background Redesign: Ambient Blue-Lavender Liquid Gradient
    ========================================================================== */
+html {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
 body {
   margin: 0;
   font-family: var(--font-sans);
@@ -103,6 +108,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   min-height: 100vh;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   position: relative;
@@ -174,12 +180,14 @@ body::after {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  min-width: 0;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  flex-shrink: 0;
   text-decoration: none;
   color: var(--text-main);
   font-weight: 800;
@@ -222,6 +230,7 @@ body::after {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 /* Nav Button: Posting & Dashboard (#navCreateBtn, #navDashboardBtn) */
@@ -999,6 +1008,8 @@ input:focus + .input-svg,
 
 .profile-info {
   flex: 1;
+  min-width: 0;
+  width: 100%;
 }
 
 .profile-title-row {
@@ -1015,6 +1026,8 @@ input:focus + .input-svg,
   font-weight: 800;
   letter-spacing: -0.5px;
   color: var(--text-main);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .badge-subtle {
@@ -1062,6 +1075,8 @@ input:focus + .input-svg,
   font-size: 13px;
   color: var(--text-subtle);
   font-weight: 500;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .profile-bio-display {
@@ -1069,6 +1084,8 @@ input:focus + .input-svg,
   font-size: 14px;
   color: var(--text-muted);
   white-space: pre-line;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   line-height: 1.5;
 }
 
@@ -1178,6 +1195,8 @@ input:focus + .input-svg,
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   padding: 10px 14px;
   background: rgba(255, 255, 255, 0.08);
   color: white;
@@ -1188,7 +1207,8 @@ input:focus + .input-svg,
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 75%;
+  flex: 1;
+  min-width: 0;
 }
 
 .upload-progress-box {
@@ -1219,6 +1239,8 @@ input:focus + .input-svg,
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 /* ==========================================================================
@@ -1228,6 +1250,8 @@ input:focus + .input-svg,
   display: flex;
   align-items: baseline;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
   margin-bottom: 20px;
 }
 
@@ -1318,6 +1342,7 @@ input:focus + .input-svg,
 .search-input-wrapper {
   position: relative;
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
 }
@@ -1397,6 +1422,8 @@ input:focus + .input-svg,
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 10px;
   padding-top: 10px;
   border-top: 1px solid rgba(226, 232, 240, 0.6);
@@ -1440,6 +1467,7 @@ input:focus + .input-svg,
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   padding: 16px 20px;
 }
 
@@ -1447,12 +1475,19 @@ input:focus + .input-svg,
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.post-author-box > div {
+  min-width: 0;
 }
 
 .post-author-name {
   font-weight: 700;
   font-size: 14px;
   color: var(--text-main);
+  overflow-wrap: anywhere;
 }
 
 .post-date {
@@ -1524,6 +1559,7 @@ input:focus + .input-svg,
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   padding: 10px 16px;
   background: rgba(248, 250, 252, 0.7);
   border-top: 1px solid rgba(226, 232, 240, 0.7);
@@ -1533,12 +1569,14 @@ input:focus + .input-svg,
 .post-actions-left {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .post-actions-right {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
@@ -1811,6 +1849,7 @@ input:focus + .input-svg,
 
 .comment-input-wrap {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1841,6 +1880,8 @@ input:focus + .input-svg,
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .btn-send-comment {
@@ -1852,7 +1893,8 @@ input:focus + .input-svg,
 .modal-header-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-left: auto;
 }
 
@@ -1952,6 +1994,7 @@ input:focus + .input-svg,
   color: var(--text-muted);
   line-height: 1.4;
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .notification-user {
@@ -2199,6 +2242,7 @@ input:focus + .input-svg,
 }
 
 .connection-user-meta {
+  flex: 1;
   min-width: 0;
   text-align: left;
 }
@@ -2523,7 +2567,8 @@ input:focus + .input-svg,
 .modal-header {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
   margin-bottom: 18px;
   position: relative;
 }
@@ -2533,6 +2578,7 @@ input:focus + .input-svg,
   font-size: 19px;
   font-weight: 700;
   flex: 1;
+  min-width: 0;
   color: var(--text-main);
   letter-spacing: -0.3px;
 }
@@ -2652,10 +2698,12 @@ input:focus + .input-svg,
 
 .avatar-edit-controls {
   flex: 1;
+  min-width: 0;
 }
 
 .avatar-btn-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
   margin-bottom: 6px;
@@ -2671,6 +2719,7 @@ input:focus + .input-svg,
 .modal-footer {
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -2741,36 +2790,107 @@ input:focus + .input-svg,
    13. Responsif Smartphone & Tablet
    ========================================================================== */
 @media (max-width: 640px) {
+  .navbar {
+    padding: 10px 0;
+  }
+
+  .nav-content {
+    width: calc(100% - 20px);
+    gap: 8px;
+  }
+
+  .brand {
+    gap: 7px;
+    font-size: 16px;
+  }
+
+  .brand-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .nav-user-menu {
+    gap: 6px;
+  }
+
+  .nav-btn {
+    padding: 7px 10px;
+    min-width: 34px;
+    height: 34px;
+    justify-content: center;
+  }
+
+  .nav-btn-icon {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+  }
+
+  .nav-btn-pill {
+    padding: 3px 10px 3px 3px;
+    gap: 6px;
+    min-width: 0;
+    max-width: 120px;
+  }
+
+  .nav-username {
+    max-width: 72px;
+    min-width: 0;
+    font-size: 12.5px;
+  }
+
   .nav-btn-text {
     display: none;
   }
-  
+
   .container {
-    margin-top: 16px;
+    width: calc(100% - 20px);
+    margin: 16px auto 36px;
   }
-  
+
   .card, .auth-card {
-    padding: 22px 18px;
+    padding: 20px 16px;
     border-radius: var(--radius-lg);
+    max-width: 100%;
   }
-  
+
   .profile-header {
     flex-direction: column;
     align-items: center;
     text-align: center;
   }
-  
-  .profile-title-row {
-    justify-content: center;
-  }
-  
+
+  .profile-title-row,
+  .profile-stats-row,
   .profile-control-row {
     justify-content: center;
   }
-  
+
+  .modal-backdrop {
+    padding: 10px;
+  }
+
   .modal-card {
-    padding: 22px 18px;
+    padding: 20px 16px;
     border-radius: var(--radius-lg);
+    max-height: calc(100vh - 20px);
+    max-height: calc(100dvh - 20px);
+  }
+
+  .comment-modal-card {
+    max-height: 90dvh;
+  }
+
+  .comment-post-preview {
+    padding: 10px 14px;
+  }
+
+  .comment-modal-body {
+    padding: 12px 14px;
+  }
+
+  .comment-form-footer {
+    padding: 12px 14px;
   }
 
   .feed-search-row {
@@ -2780,6 +2900,105 @@ input:focus + .input-svg,
 
   .sort-select {
     width: 100%;
+  }
+
+  .footer {
+    padding: 20px 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .auth-card {
+    margin: 18px auto;
+  }
+
+  .auth-header h1 {
+    font-size: 23px;
+  }
+
+  .profile-tab-btn {
+    padding: 6px 11px;
+    font-size: 12px;
+  }
+
+  .post-submit-row {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .post-submit-row .btn-primary {
+    width: 100%;
+  }
+
+  .post-submit-row .btn-text-subtle {
+    align-self: center;
+  }
+
+  .post-header {
+    padding: 12px 14px;
+  }
+
+  .post-caption-box {
+    padding: 12px 14px;
+  }
+
+  .post-actions-row {
+    padding: 8px 12px;
+    gap: 6px;
+  }
+
+  .post-action-btn {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+
+  .btn-follow-pill {
+    padding: 5px 11px;
+    font-size: 12px;
+  }
+
+  .avatar-edit-layout {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .modal-footer {
+    flex-direction: column-reverse;
+  }
+
+  .modal-footer > button {
+    width: 100%;
+  }
+
+  .connections-tabs {
+    padding: 10px 12px 8px;
+  }
+
+  .connections-list {
+    padding: 8px 12px 14px;
+  }
+
+  .connection-item {
+    gap: 8px;
+  }
+
+  .notification-item {
+    padding: 10px 14px;
+  }
+}
+
+@media (max-width: 440px) {
+  .brand-text {
+    display: none;
+  }
+
+  .nav-btn-pill {
+    max-width: 132px;
+  }
+
+  .nav-username {
+    max-width: 86px;
   }
 }
 
