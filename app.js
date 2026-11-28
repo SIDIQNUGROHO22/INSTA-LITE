@@ -47,6 +47,9 @@ const bookmarkingPostsSet = new Set();
 const hidingPostsSet = new Set();
 const followingInFlightSet = new Set();
 let activeConnectionsTab = "mutual";
+let connectionsSearchKeyword = "";
+let connectionsSearchTimer = null;
+let connectionsRenderSeq = 0;
 let previewedProfileUid = "";
 let previewedProfileUsername = "";
 
@@ -2976,19 +2979,36 @@ async function renderConnectionsList() {
   const emptyEl = $("connectionsEmptyState");
   const emptyTitle = $("connectionsEmptyTitle");
   const emptyDesc = $("connectionsEmptyDesc");
+  const clearBtn = $("clearConnectionsSearchBtn");
   if (!listEl || !supabase || !currentUser) return;
+
+  const reqSeq = ++connectionsRenderSeq;
+  const rawQuery = connectionsSearchKeyword.trim();
+  const keyword = rawQuery.replace(/^@/, "").toLowerCase();
+  if (clearBtn) {
+    clearBtn.hidden = rawQuery.length === 0;
+  }
 
   listEl.replaceChildren();
   if (emptyEl) emptyEl.hidden = true;
 
   let users = [];
   if (activeConnectionsTab === "discover") {
-    const { data, error } = await supabase
+    let query = supabase
       .from("profiles")
       .select("*")
-      .neq("id", currentUser.id)
+      .neq("id", currentUser.id);
+
+    const safeLike = keyword.replace(/[,()%\\]/g, "").trim();
+    if (safeLike) {
+      query = query.or(`username.ilike.%${safeLike}%,bio.ilike.%${safeLike}%`);
+    }
+
+    const { data, error } = await query
       .order("created_at", { ascending: false })
       .limit(50);
+
+    if (reqSeq !== connectionsRenderSeq) return;
 
     if (error) {
       showToast("Gagal memuat daftar pengguna: " + error.message, "error");
@@ -3002,12 +3022,24 @@ async function renderConnectionsList() {
     else if (activeConnectionsTab === "followers") targetUids = Array.from(userFollowersSet);
     else if (activeConnectionsTab === "following") targetUids = Array.from(userFollowingSet);
     users = await fetchUsersByIds(targetUids);
+    if (reqSeq !== connectionsRenderSeq) return;
+  }
+
+  if (keyword) {
+    users = users.filter(u => {
+      const uname = safeText(u.username).toLowerCase();
+      const bio = safeText(u.bio).toLowerCase();
+      return uname.includes(keyword) || bio.includes(keyword);
+    });
   }
 
   if (users.length === 0) {
     if (emptyEl) {
       emptyEl.hidden = false;
-      if (activeConnectionsTab === "mutual") {
+      if (keyword) {
+        if (emptyTitle) emptyTitle.textContent = "Pengguna Tidak Ditemukan";
+        if (emptyDesc) emptyDesc.textContent = `Tidak ada akun yang cocok dengan "${rawQuery}".`;
+      } else if (activeConnectionsTab === "mutual") {
         if (emptyTitle) emptyTitle.textContent = "Belum Ada Mutualan";
         if (emptyDesc) emptyDesc.textContent = "Saling ikuti dengan pengguna lain di feed atau tab Temukan Orang untuk menjadi mutual.";
       } else if (activeConnectionsTab === "followers") {
@@ -3080,6 +3112,11 @@ function switchConnectionsTab(tabName) {
 }
 
 function openConnectionsModal(tabName = "mutual") {
+  connectionsSearchKeyword = "";
+  const searchInput = $("connectionsSearchInput");
+  if (searchInput) searchInput.value = "";
+  const clearBtn = $("clearConnectionsSearchBtn");
+  if (clearBtn) clearBtn.hidden = true;
   openModal("connectionsModal");
   switchConnectionsTab(tabName);
 }
@@ -3093,4 +3130,35 @@ document.querySelectorAll(".connections-tab-btn").forEach(btn => {
   btn.addEventListener("click", () => {
     switchConnectionsTab(btn.dataset.connectionsTab || "mutual");
   });
+});
+
+$("connectionsSearchInput")?.addEventListener("input", event => {
+  connectionsSearchKeyword = event.target.value || "";
+  const clearBtn = $("clearConnectionsSearchBtn");
+  if (clearBtn) clearBtn.hidden = connectionsSearchKeyword.trim().length === 0;
+  if (connectionsSearchTimer) clearTimeout(connectionsSearchTimer);
+  connectionsSearchTimer = setTimeout(() => {
+    renderConnectionsList();
+  }, 150);
+});
+
+$("connectionsSearchInput")?.addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    if (connectionsSearchTimer) clearTimeout(connectionsSearchTimer);
+    renderConnectionsList();
+  }
+});
+
+$("clearConnectionsSearchBtn")?.addEventListener("click", () => {
+  connectionsSearchKeyword = "";
+  const input = $("connectionsSearchInput");
+  if (input) {
+    input.value = "";
+    input.focus();
+  }
+  const clearBtn = $("clearConnectionsSearchBtn");
+  if (clearBtn) clearBtn.hidden = true;
+  if (connectionsSearchTimer) clearTimeout(connectionsSearchTimer);
+  renderConnectionsList();
 });
