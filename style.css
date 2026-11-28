@@ -2185,6 +2185,53 @@ input:focus + .input-svg,
 }
 
 /* Modal Koneksi & Mutualan */
+.connections-modal-card {
+  max-width: 480px;
+  height: min(560px, calc(100vh - 32px));
+  height: min(560px, calc(100dvh - 32px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.connections-modal-card .modal-header,
+.connections-modal-card .connections-tabs,
+.connections-modal-card .connections-search-box {
+  flex-shrink: 0;
+}
+
+.connections-modal-body {
+  flex: 1;
+  min-height: 0;
+  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.connections-modal-card .connections-list {
+  max-height: none;
+  overflow-y: visible;
+}
+
+.connections-modal-card #connectionsEmptyState {
+  margin: auto 0;
+  padding: 28px 20px;
+  text-align: center;
+}
+
+.connections-modal-card #connectionsEmptyState h4 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  color: var(--text-main);
+}
+
+.connections-modal-card #connectionsEmptyState p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-subtle);
+}
+
 .connections-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -2903,6 +2950,11 @@ input:focus + .input-svg,
 
   .comment-modal-card {
     max-height: 90dvh;
+  }
+
+  .connections-modal-card {
+    height: min(540px, calc(100vh - 20px));
+    height: min(540px, calc(100dvh - 20px));
   }
 
   .comment-post-preview {

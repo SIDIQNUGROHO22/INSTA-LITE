@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
   <!-- Container Notifikasi Toast (Paling Atas Layar) -->
@@ -746,7 +746,7 @@
 
   <!-- Modal Koneksi: Mutualan, Pengikut, Mengikuti & Temukan Orang -->
   <div id="connectionsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="connectionsModalTitle" hidden>
-    <div class="modal-card modal-medium">
+    <div class="modal-card modal-medium connections-modal-card">
       <div class="modal-header">
         <div class="modal-icon-circle icon-info">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -775,7 +775,7 @@
           <button id="clearConnectionsSearchBtn" class="clear-search-btn" type="button" aria-label="Bersihkan pencarian" hidden>&times;</button>
         </div>
       </div>
-      <div class="modal-body p-0">
+      <div class="modal-body p-0 connections-modal-body">
         <div id="connectionsList" class="connections-list"></div>
         <div id="connectionsEmptyState" class="empty-state-box" hidden>
           <h4 id="connectionsEmptyTitle">Belum Ada Koneksi</h4>
@@ -793,6 +793,6 @@
   </footer>
 
   <!-- Script Modul Utama -->
-  <script type="module" src="app.js?v=4"></script>
+  <script type="module" src="app.js?v=5"></script>
 </body>
 </html>

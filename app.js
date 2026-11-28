@@ -2989,9 +2989,6 @@ async function renderConnectionsList() {
     clearBtn.hidden = rawQuery.length === 0;
   }
 
-  listEl.replaceChildren();
-  if (emptyEl) emptyEl.hidden = true;
-
   let users = [];
   if (activeConnectionsTab === "discover") {
     let query = supabase
@@ -3024,6 +3021,9 @@ async function renderConnectionsList() {
     users = await fetchUsersByIds(targetUids);
     if (reqSeq !== connectionsRenderSeq) return;
   }
+
+  listEl.replaceChildren();
+  if (emptyEl) emptyEl.hidden = true;
 
   if (keyword) {
     users = users.filter(u => {
