@@ -891,6 +891,32 @@ input:focus + .input-svg,
   text-decoration: underline;
 }
 
+.auth-forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.auth-forgot-row[hidden] {
+  display: none;
+}
+
+.auth-status-notice {
+  background: rgba(236, 253, 245, 0.9);
+  border: 1px solid rgba(167, 243, 208, 0.95);
+  color: #065f46;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 500;
+  margin-top: 4px;
+}
+
+.auth-status-notice[hidden] {
+  display: none;
+}
+
 .auth-footer {
   text-align: center;
   margin-top: 22px;

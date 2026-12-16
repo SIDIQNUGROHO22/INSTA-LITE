@@ -18,6 +18,9 @@ let isRegistering = false;
 let isSubmittingPost = false;
 let isUpdatingProfile = false;
 let isDeletingAccount = false;
+let isSendingResetEmail = false;
+let isUpdatingPassword = false;
+let isPasswordRecoveryMode = /type=recovery/i.test(window.location.hash || "");
 let realtimeChannel = null;
 let postToDeleteId = null;
 let selectedMediaObjectUrl = null;
@@ -193,6 +196,19 @@ function closeModal(modalOrId) {
     const pwdInput = $("deleteAccountPassword");
     if (pwdInput) pwdInput.value = "";
   }
+  if (modal.id === "forgotPasswordModal") {
+    const emailInput = $("forgotEmail");
+    const statusBox = $("forgotPasswordStatus");
+    if (emailInput) emailInput.value = "";
+    if (statusBox) {
+      statusBox.hidden = true;
+      statusBox.textContent = "";
+    }
+  }
+  if (modal.id === "resetPasswordModal") {
+    resetPasswordFormFields();
+    isPasswordRecoveryMode = false;
+  }
   if (modal.id === "commentModal") {
     activeCommentPost = null;
   }
@@ -291,6 +307,8 @@ function getAuthErrorMessage(err) {
   if (/email not confirmed/i.test(msg)) return "Email belum dikonfirmasi. Cek kotak masuk Anda (atau matikan Confirm Email di Supabase Auth).";
   if (/already registered|already exists/i.test(msg)) return "Email ini sudah terdaftar. Silakan masuk.";
   if (/password should be at least/i.test(msg)) return "Kata sandi minimal 6 karakter.";
+  if (/same password|different from the old password/i.test(msg)) return "Kata sandi baru harus berbeda dari kata sandi sebelumnya.";
+  if (/redirect.*not allowed|invalid redirect/i.test(msg)) return "URL redirect reset kata sandi belum diizinkan di pengaturan Supabase Auth.";
   if (/invalid email|unable to validate email/i.test(msg)) return "Format alamat email tidak valid.";
   if (/rate limit|too many requests/i.test(msg)) return "Terlalu banyak percobaan. Coba lagi sebentar.";
   if (/network|failed to fetch/i.test(msg)) return "Koneksi jaringan bermasalah. Periksa internet Anda.";
@@ -581,6 +599,8 @@ function setAuthMode(registerMode) {
   const submitBtnText = $("authSubmit")?.querySelector(".btn-text");
   const toggleBtn = $("toggleAuth");
   const regInput = $("regUsername");
+  const forgotRow = $("forgotPasswordRow");
+  const passwordInput = $("password");
 
   if (tabLogin) {
     tabLogin.classList.toggle("active", !isRegister);
@@ -593,6 +613,8 @@ function setAuthMode(registerMode) {
 
   if (regGroup) regGroup.hidden = !isRegister;
   if (regInput) regInput.required = isRegister;
+  if (forgotRow) forgotRow.hidden = isRegister;
+  if (passwordInput) passwordInput.autocomplete = isRegister ? "new-password" : "current-password";
 
   if (authTitle) authTitle.textContent = isRegister ? "Buat Akun Baru" : "Selamat datang";
   if (authSubtitle) authSubtitle.textContent = isRegister
@@ -611,16 +633,198 @@ $("tabLogin")?.addEventListener("click", () => setAuthMode(false));
 $("tabRegister")?.addEventListener("click", () => setAuthMode(true));
 $("toggleAuth")?.addEventListener("click", () => setAuthMode(!isRegister));
 
-$("togglePasswordVisibility")?.addEventListener("click", () => {
-  const pwd = $("password");
-  const btn = $("togglePasswordVisibility");
-  if (!pwd || !btn) return;
-  if (pwd.type === "password") {
-    pwd.type = "text";
-    btn.textContent = "Sembunyikan";
-  } else {
+function bindPasswordVisibilityToggle(inputId, btnId) {
+  $(btnId)?.addEventListener("click", () => {
+    const pwd = $(inputId);
+    const btn = $(btnId);
+    if (!pwd || !btn) return;
+    if (pwd.type === "password") {
+      pwd.type = "text";
+      btn.textContent = "Sembunyikan";
+    } else {
+      pwd.type = "password";
+      btn.textContent = "Lihat";
+    }
+  });
+}
+
+function resetPasswordFieldState(inputId, btnId) {
+  const pwd = $(inputId);
+  const btn = $(btnId);
+  if (pwd) {
+    pwd.value = "";
     pwd.type = "password";
-    btn.textContent = "Lihat";
+  }
+  if (btn) btn.textContent = "Lihat";
+}
+
+function resetPasswordFormFields() {
+  resetPasswordFieldState("newResetPassword", "toggleNewResetPasswordBtn");
+  resetPasswordFieldState("confirmResetPassword", "toggleConfirmResetPasswordBtn");
+}
+
+function openResetPasswordModal() {
+  const modal = $("resetPasswordModal");
+  if (!modal) return;
+  if (!modal.hidden && modal.classList.contains("is-open")) return;
+  resetPasswordFormFields();
+  openModal("resetPasswordModal");
+  setTimeout(() => $("newResetPassword")?.focus(), 80);
+}
+
+function checkAuthUrlErrors() {
+  const hash = (window.location.hash || "").replace(/^#/, "");
+  const search = (window.location.search || "").replace(/^\?/, "");
+  const params = new URLSearchParams(hash || search);
+  const errorCode = params.get("error_code") || params.get("error");
+  if (!errorCode) return;
+
+  const isExpiredOrInvalid = /otp_expired|access_denied|invalid/i.test(errorCode);
+  const msg = isExpiredOrInvalid
+    ? "Tautan reset kata sandi sudah kedaluwarsa atau tidak valid. Silakan minta tautan baru."
+    : safeText(params.get("error_description") || "Tautan autentikasi tidak valid.");
+  showToast(msg, "warning");
+
+  if (window.history?.replaceState) {
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+}
+
+bindPasswordVisibilityToggle("password", "togglePasswordVisibility");
+bindPasswordVisibilityToggle("newResetPassword", "toggleNewResetPasswordBtn");
+bindPasswordVisibilityToggle("confirmResetPassword", "toggleConfirmResetPasswordBtn");
+checkAuthUrlErrors();
+
+$("forgotPasswordBtn")?.addEventListener("click", () => {
+  if (!hasSupabaseConfig() || !supabase) {
+    openModal("supabaseGuideModal");
+    showToast("Isi SUPABASE_CONFIG di supabase.js terlebih dahulu.", "warning");
+    return;
+  }
+
+  const forgotEmailInput = $("forgotEmail");
+  const statusBox = $("forgotPasswordStatus");
+  const currentLoginEmail = $("email")?.value.trim() || "";
+
+  if (statusBox) {
+    statusBox.hidden = true;
+    statusBox.textContent = "";
+  }
+  if (forgotEmailInput) {
+    forgotEmailInput.value = currentLoginEmail;
+  }
+
+  openModal("forgotPasswordModal");
+  setTimeout(() => forgotEmailInput?.focus(), 80);
+});
+
+$("forgotPasswordForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  if (!hasSupabaseConfig() || !supabase) {
+    openModal("supabaseGuideModal");
+    showToast("Isi SUPABASE_CONFIG di supabase.js terlebih dahulu.", "warning");
+    return;
+  }
+  if (isSendingResetEmail) return;
+
+  const emailInput = $("forgotEmail");
+  const email = emailInput ? emailInput.value.trim() : "";
+  const statusBox = $("forgotPasswordStatus");
+  const submitBtn = $("sendResetPasswordBtn");
+  const spinner = submitBtn?.querySelector(".spinner");
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    showToast("Masukkan alamat email yang valid.", "warning");
+    emailInput?.focus();
+    return;
+  }
+
+  isSendingResetEmail = true;
+  if (submitBtn) submitBtn.disabled = true;
+  if (spinner) spinner.hidden = false;
+  if (statusBox) {
+    statusBox.hidden = true;
+    statusBox.textContent = "";
+  }
+
+  try {
+    const redirectTo = window.location.origin && window.location.origin !== "null"
+      ? `${window.location.origin}${window.location.pathname}`
+      : undefined;
+
+    const { error } = await supabase.auth.resetPasswordForEmail(
+      email,
+      redirectTo ? { redirectTo } : undefined
+    );
+    if (error) throw error;
+
+    if (statusBox) {
+      statusBox.textContent = `Tautan atur ulang kata sandi telah dikirim ke ${email}. Periksa kotak masuk atau folder spam Anda.`;
+      statusBox.hidden = false;
+    }
+    showToast("Tautan reset kata sandi berhasil dikirim ke email Anda.", "success");
+  } catch (error) {
+    console.error("Forgot password error:", error);
+    showToast(getAuthErrorMessage(error), "error");
+  } finally {
+    isSendingResetEmail = false;
+    if (submitBtn) submitBtn.disabled = false;
+    if (spinner) spinner.hidden = true;
+  }
+});
+
+$("resetPasswordForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  if (!hasSupabaseConfig() || !supabase || isUpdatingPassword) return;
+
+  const newPwdInput = $("newResetPassword");
+  const confirmPwdInput = $("confirmResetPassword");
+  const newPassword = newPwdInput ? newPwdInput.value : "";
+  const confirmPassword = confirmPwdInput ? confirmPwdInput.value : "";
+  const submitBtn = $("saveResetPasswordBtn");
+  const spinner = submitBtn?.querySelector(".spinner");
+
+  if (!newPassword || newPassword.length < 6) {
+    showToast("Kata sandi baru minimal harus 6 karakter.", "warning");
+    newPwdInput?.focus();
+    return;
+  }
+
+  if (newPassword !== confirmPassword) {
+    showToast("Konfirmasi kata sandi baru tidak cocok.", "warning");
+    confirmPwdInput?.focus();
+    return;
+  }
+
+  isUpdatingPassword = true;
+  if (submitBtn) submitBtn.disabled = true;
+  if (spinner) spinner.hidden = false;
+
+  try {
+    const { data, error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) throw error;
+
+    isPasswordRecoveryMode = false;
+    if (window.history?.replaceState && /type=recovery|access_token=|code=/i.test(window.location.href)) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+
+    closeModal("resetPasswordModal");
+    showToast("Kata sandi baru berhasil disimpan!", "success");
+
+    const user = data?.user || currentUser;
+    if (user && activeSessionUserId !== user.id) {
+      await handleSignedInSession(user);
+    }
+  } catch (error) {
+    console.error("Reset password error:", error);
+    showToast(getAuthErrorMessage(error), "error");
+  } finally {
+    isUpdatingPassword = false;
+    if (submitBtn) submitBtn.disabled = false;
+    if (spinner) spinner.hidden = true;
   }
 });
 
@@ -829,13 +1033,26 @@ async function handleSignedInSession(user, preferredUsername = "") {
 if (supabase) {
   supabase.auth.onAuthStateChange((event, session) => {
     if (event === "SIGNED_OUT" || !session?.user) {
+      isPasswordRecoveryMode = false;
       resetAppToLoggedOut();
+      return;
+    }
+
+    if (event === "PASSWORD_RECOVERY") {
+      isPasswordRecoveryMode = true;
+      if (!isRegistering) {
+        handleSignedInSession(session.user);
+      }
+      openResetPasswordModal();
       return;
     }
 
     if (event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
       if (!isRegistering) {
         handleSignedInSession(session.user);
+      }
+      if (isPasswordRecoveryMode && event === "INITIAL_SESSION") {
+        openResetPasswordModal();
       }
     }
   });
