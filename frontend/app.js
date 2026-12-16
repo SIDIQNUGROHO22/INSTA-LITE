@@ -2325,11 +2325,9 @@ function getMutualUidList() {
 function updateProfileSocialCounters() {
   const followersBtn = $("profileFollowersBtn");
   const followingBtn = $("profileFollowingBtn");
-  const mutualBtn = $("profileMutualBtn");
 
   if (followersBtn) followersBtn.textContent = `${userFollowersSet.size} Pengikut`;
   if (followingBtn) followingBtn.textContent = `${userFollowingSet.size} Mengikuti`;
-  if (mutualBtn) mutualBtn.textContent = `${getMutualUidList().length} Mutual`;
 
   const modal = $("connectionsModal");
   if (modal && modal.classList.contains("is-open")) {
@@ -2568,7 +2566,6 @@ function openConnectionsModal(tabName = "mutual") {
 
 $("profileFollowersBtn")?.addEventListener("click", () => openConnectionsModal("followers"));
 $("profileFollowingBtn")?.addEventListener("click", () => openConnectionsModal("following"));
-$("profileMutualBtn")?.addEventListener("click", () => openConnectionsModal("mutual"));
 $("openDiscoverUsersBtn")?.addEventListener("click", () => openConnectionsModal("discover"));
 
 document.querySelectorAll(".connections-tab-btn").forEach(btn => {
