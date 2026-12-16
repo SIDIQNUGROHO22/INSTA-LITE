@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="frontend/style.css?v=21">
+  <link rel="stylesheet" href="frontend/style.css?v=22">
 </head>
 <body>
   <!-- Container Notifikasi Toast (Paling Atas Layar) -->
@@ -346,7 +346,7 @@
                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
               </svg>
               <input id="feedSearchInput" type="text" placeholder="Cari username atau caption..." autocomplete="off">
-              <button id="clearSearchBtn" class="clear-search-btn" type="button" aria-label="Bersihkan pencarian" hidden>&times;</button>
+              <button id="clearSearchBtn" class="clear-search-btn" type="button" aria-label="Bersihkan pencarian" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
             </div>
 
             <div class="sort-select-wrapper">
@@ -443,7 +443,7 @@
           </svg>
         </div>
         <h4 id="editProfileTitle">Edit Profil</h4>
-        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="editProfileModal">&times;</button>
+        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="editProfileModal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
       <form id="profileForm">
         <div class="modal-body">
@@ -525,7 +525,7 @@
           </svg>
         </div>
         <h4 id="logoutModalTitle">Keluar dari InstaLite?</h4>
-        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="logoutModal">&times;</button>
+        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="logoutModal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
       <div class="modal-body">
         <p>Kamu harus masuk kembali untuk membuat postingan dan berinteraksi di InstaLite.</p>
@@ -552,7 +552,7 @@
           </svg>
         </div>
         <h4 id="deletePostModalTitle">Hapus Postingan Ini?</h4>
-        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="deletePostModal">&times;</button>
+        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="deletePostModal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
       <div class="modal-body">
         <p>Postingan ini akan dihapus secara permanen dari feed database Firestore. Tindakan ini tidak dapat dibatalkan.</p>
@@ -579,7 +579,7 @@
           </svg>
         </div>
         <h4 id="deleteAccountModalTitle">Hapus Akun Permanen</h4>
-        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="deleteAccountModal">&times;</button>
+        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="deleteAccountModal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
       <div class="modal-body">
         <p class="danger-notice">
@@ -613,7 +613,7 @@
           </svg>
         </div>
         <h4 id="supabaseGuideModalTitle">Panduan Setup Supabase &amp; Backup Media (Gratis)</h4>
-        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="supabaseGuideModal">&times;</button>
+        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="supabaseGuideModal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
       <div class="modal-body guide-content">
         <p>InstaLite memakai <strong>Supabase</strong> (gratis tanpa kartu kredit) untuk Auth, Database PostgreSQL Realtime, dan Storage foto &amp; video (1 GB):</p>
@@ -649,7 +649,7 @@
         <h4 id="notificationModalTitle">Notifikasi</h4>
         <div class="modal-header-actions">
           <button id="markAllReadBtn" class="btn-text-action btn-sm" type="button">Tandai Semua Dibaca</button>
-          <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="notificationModal">&times;</button>
+          <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="notificationModal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
         </div>
       </div>
       <div class="modal-body p-0">
@@ -678,7 +678,7 @@
           </svg>
         </div>
         <h4 id="commentModalTitle">Komentar Postingan</h4>
-        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="commentModal">&times;</button>
+        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="commentModal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
 
       <!-- Preview Postingan Singkat -->
@@ -728,7 +728,7 @@
     <div class="modal-card modal-small user-preview-card">
       <div class="modal-header">
         <h4 id="userPreviewTitle">Profil Pengguna</h4>
-        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="userPreviewModal">&times;</button>
+        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="userPreviewModal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
       <div class="modal-body user-preview-body">
         <div id="userPreviewAvatar" class="avatar-large">U</div>
@@ -761,7 +761,7 @@
           </svg>
         </div>
         <h4 id="connectionsModalTitle">Koneksi &amp; Mutualan</h4>
-        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="connectionsModal">&times;</button>
+        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="connectionsModal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
       <div class="connections-tabs" role="tablist">
         <button class="connections-tab-btn is-active" type="button" data-connections-tab="mutual" role="tab" aria-selected="true">Mutual</button>
@@ -776,7 +776,7 @@
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
           <input id="connectionsSearchInput" type="text" placeholder="Cari username atau bio..." autocomplete="off">
-          <button id="clearConnectionsSearchBtn" class="clear-search-btn" type="button" aria-label="Bersihkan pencarian" hidden>&times;</button>
+          <button id="clearConnectionsSearchBtn" class="clear-search-btn" type="button" aria-label="Bersihkan pencarian" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
         </div>
       </div>
       <div class="modal-body p-0 connections-modal-body">
@@ -800,7 +800,7 @@
           </svg>
         </div>
         <h4 id="forgotPasswordModalTitle">Lupa Kata Sandi</h4>
-        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="forgotPasswordModal">&times;</button>
+        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="forgotPasswordModal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
       <div class="modal-body">
         <p>Masukkan alamat email akun InstaLite Anda. Kami akan mengirimkan kode OTP atau tautan atur ulang kata sandi.</p>
@@ -858,7 +858,7 @@
           </svg>
         </div>
         <h4 id="resetPasswordModalTitle">Atur Ulang Kata Sandi</h4>
-        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="resetPasswordModal">&times;</button>
+        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="resetPasswordModal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
       <form id="resetPasswordForm" novalidate>
         <div class="modal-body">

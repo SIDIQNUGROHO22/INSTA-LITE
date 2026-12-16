@@ -1482,19 +1482,28 @@ input:focus + .input-svg,
 
 .clear-search-btn {
   position: absolute;
-  right: 10px;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
   background: none;
   border: none;
-  font-size: 18px;
-  line-height: 1;
   color: var(--text-subtle);
   cursor: pointer;
-  padding: 4px;
+  padding: 0;
   border-radius: 50%;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   transition: var(--transition-fast);
+}
+
+.clear-search-btn svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
 }
 
 .clear-search-btn:hover {
@@ -2700,12 +2709,24 @@ input:focus + .input-svg,
   background: none;
   border: none;
   color: var(--text-subtle);
-  font-size: 18px;
-  line-height: 1;
   cursor: pointer;
   padding: 0;
   margin-left: 6px;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
   transition: var(--transition);
+}
+
+.toast-close svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
 }
 
 .toast-close:hover {
@@ -2833,21 +2854,33 @@ input:focus + .input-svg,
 }
 
 .modal-close-btn {
-  background: rgba(255, 255, 255, 0.6);
-  border: 1px solid rgba(226, 232, 240, 0.6);
-  font-size: 20px;
-  line-height: 1;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(226, 232, 240, 0.75);
   color: var(--text-subtle);
   cursor: pointer;
-  padding: 6px;
-  margin: -6px -6px -6px auto;
-  min-width: 34px;
-  min-height: 34px;
+  padding: 0;
+  margin: 0 0 0 auto;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-full);
   transition: var(--transition);
+}
+
+.modal-close-btn svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+  pointer-events: none;
+}
+
+.modal-header-actions .modal-close-btn {
+  margin-left: 0;
 }
 
 .modal-close-btn:hover,
@@ -3437,6 +3470,7 @@ input:focus + .input-svg,
 
   .modal-header-actions .modal-close-btn {
     order: 2;
+    margin-left: auto;
   }
 
   .modal-header-actions .btn-text-action {
