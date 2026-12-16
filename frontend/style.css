@@ -1151,21 +1151,30 @@ input:focus + .input-svg,
   flex: 1 1 0;
   min-width: 0;
   justify-content: center;
-  padding: 5px 6px;
-  font-size: 10.5px;
+  padding: 5px 8px;
+  font-size: 11px;
   border-radius: 7px;
-  gap: 4px;
+  gap: 5px;
   white-space: nowrap;
 }
 
 .profile-control-row > button svg {
-  width: 12px;
-  height: 12px;
+  width: 13px;
+  height: 13px;
   flex-shrink: 0;
 }
 
-#openDiscoverUsersBtn {
-  flex: 1.35 1 0;
+.logout-danger-zone {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(226, 232, 240, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-subtle);
 }
 
 .edit-profile-form {

@@ -1559,9 +1559,10 @@ $("confirmDeletePostBtn")?.addEventListener("click", async () => {
 });
 
 $("deleteAccountButton")?.addEventListener("click", () => {
+  closeModal("logoutModal");
   const pwdInput = $("deleteAccountPassword");
   if (pwdInput) pwdInput.value = "";
-  openModal("deleteAccountModal");
+  setTimeout(() => openModal("deleteAccountModal"), 180);
 });
 
 $("cancelDeleteAccountBtn")?.addEventListener("click", () => closeModal("deleteAccountModal"));

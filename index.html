@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="frontend/style.css?v=16">
+  <link rel="stylesheet" href="frontend/style.css?v=17">
 </head>
 <body>
   <!-- Container Notifikasi Toast (Paling Atas Layar) -->
@@ -186,7 +186,7 @@
           </div>
         </div>
 
-        <!-- Tombol Buka Modal Edit Profil, Temukan Mutualan & Hapus Akun -->
+        <!-- Tombol Buka Modal Edit Profil & Temukan Mutualan -->
         <div class="profile-control-row">
           <button id="toggleEditProfileBtn" class="btn-outline btn-sm" type="button">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -204,10 +204,6 @@
               <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
             </svg>
             <span>Cari &amp; Mutualan</span>
-          </button>
-
-          <button id="deleteAccountButton" class="btn-danger-outline btn-sm" type="button">
-            Hapus Akun
           </button>
         </div>
 
@@ -530,6 +526,10 @@
       </div>
       <div class="modal-body">
         <p>Kamu harus masuk kembali untuk membuat postingan dan berinteraksi di InstaLite.</p>
+        <div class="logout-danger-zone">
+          <span>Ingin menghapus akun secara permanen?</span>
+          <button id="deleteAccountButton" class="btn-danger-outline btn-sm" type="button">Hapus Akun</button>
+        </div>
       </div>
       <div class="modal-footer">
         <button id="cancelLogoutBtn" class="btn-secondary" type="button" data-close-modal="logoutModal">Batal</button>
@@ -906,6 +906,6 @@
   </footer>
 
   <!-- Script Modul Utama (Frontend Entry) -->
-  <script type="module" src="frontend/app.js?v=11"></script>
+  <script type="module" src="frontend/app.js?v=12"></script>
 </body>
 </html>
