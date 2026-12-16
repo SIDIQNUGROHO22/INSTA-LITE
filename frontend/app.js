@@ -6,6 +6,7 @@ import {
   signInUser,
   signOutUser,
   sendPasswordResetEmail,
+  verifyPasswordResetOtp,
   updateUserPassword,
   subscribeAuthState,
   deleteUserAccountWithCleanup
@@ -139,7 +140,11 @@ initModalDismissHandlers(modal => {
   if (modal.id === "forgotPasswordModal") {
     const emailInput = $("forgotEmail");
     const statusBox = $("forgotPasswordStatus");
+    const otpForm = $("forgotOtpForm");
+    const otpInput = $("forgotOtpCode");
     if (emailInput) emailInput.value = "";
+    if (otpInput) otpInput.value = "";
+    if (otpForm) otpForm.hidden = true;
     if (statusBox) {
       statusBox.hidden = true;
       statusBox.textContent = "";
@@ -304,15 +309,68 @@ $("forgotPasswordForm")?.addEventListener("submit", async event => {
     await sendPasswordResetEmail(email, redirectTo);
 
     if (statusBox) {
-      statusBox.textContent = `Tautan atur ulang kata sandi telah dikirim ke ${email}. Periksa kotak masuk atau folder spam Anda.`;
+      statusBox.textContent = `Permintaan reset telah dikirim ke ${email}. Cek email Anda untuk kode OTP atau tautan reset.`;
       statusBox.hidden = false;
     }
-    showToast("Tautan reset kata sandi berhasil dikirim ke email Anda.", "success");
+    const otpForm = $("forgotOtpForm");
+    if (otpForm) otpForm.hidden = false;
+    showToast("Kode OTP / tautan reset berhasil dikirim ke email Anda.", "success");
   } catch (error) {
     console.error("Forgot password error:", error);
     showToast(getAuthErrorMessage(error), "error");
   } finally {
     isSendingResetEmail = false;
+    if (submitBtn) submitBtn.disabled = false;
+    if (spinner) spinner.hidden = true;
+  }
+});
+
+$("toggleForgotOtpBtn")?.addEventListener("click", () => {
+  const otpForm = $("forgotOtpForm");
+  if (!otpForm) return;
+  otpForm.hidden = !otpForm.hidden;
+  if (!otpForm.hidden) {
+    $("forgotOtpCode")?.focus();
+  }
+});
+
+let isVerifyingOtp = false;
+$("forgotOtpForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!ensureBackendConfigured() || isVerifyingOtp) return;
+
+  const email = $("forgotEmail")?.value.trim() || "";
+  const token = ($("forgotOtpCode")?.value || "").replace(/\s+/g, "").trim();
+  const submitBtn = $("verifyForgotOtpBtn");
+  const spinner = submitBtn?.querySelector(".spinner");
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    showToast("Isi alamat email Anda di atas terlebih dahulu.", "warning");
+    $("forgotEmail")?.focus();
+    return;
+  }
+
+  if (!token || token.length < 6) {
+    showToast("Masukkan kode OTP minimal 6 digit dari email.", "warning");
+    $("forgotOtpCode")?.focus();
+    return;
+  }
+
+  isVerifyingOtp = true;
+  if (submitBtn) submitBtn.disabled = true;
+  if (spinner) spinner.hidden = false;
+
+  try {
+    await verifyPasswordResetOtp(email, token);
+    isPasswordRecoveryMode = true;
+    closeModal("forgotPasswordModal");
+    showToast("Kode OTP valid! Silakan buat kata sandi baru.", "success");
+    setTimeout(() => openResetPasswordModal(), 250);
+  } catch (error) {
+    console.error("Verify OTP error:", error);
+    showToast(getAuthErrorMessage(error), "error");
+  } finally {
+    isVerifyingOtp = false;
     if (submitBtn) submitBtn.disabled = false;
     if (spinner) spinner.hidden = true;
   }

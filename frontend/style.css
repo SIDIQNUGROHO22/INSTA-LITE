@@ -918,6 +918,25 @@ input:focus + .input-svg,
   display: none;
 }
 
+.forgot-send-row {
+  margin-bottom: 10px;
+}
+
+.forgot-otp-toggle-row {
+  margin-top: 8px;
+  text-align: center;
+}
+
+.forgot-otp-box {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(226, 232, 240, 0.75);
+}
+
+.forgot-otp-box[hidden] {
+  display: none;
+}
+
 .auth-footer {
   text-align: center;
   margin-top: 12px;

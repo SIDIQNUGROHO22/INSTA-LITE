@@ -11,6 +11,7 @@ export function getAuthErrorMessage(err) {
   if (/already registered|already exists/i.test(msg)) return "Email ini sudah terdaftar. Silakan masuk.";
   if (/password should be at least/i.test(msg)) return "Kata sandi minimal 6 karakter.";
   if (/same password|different from the old password/i.test(msg)) return "Kata sandi baru harus berbeda dari kata sandi sebelumnya.";
+  if (/token has expired|otp_expired|invalid otp|invalid token/i.test(msg)) return "Kode OTP salah atau sudah kedaluwarsa. Silakan minta kode baru.";
   if (/redirect.*not allowed|invalid redirect/i.test(msg)) return "URL redirect reset kata sandi belum diizinkan di pengaturan Supabase Auth.";
   if (/invalid email|unable to validate email/i.test(msg)) return "Format alamat email tidak valid.";
   if (/rate limit|too many requests/i.test(msg)) return "Terlalu banyak percobaan. Coba lagi sebentar.";
@@ -73,6 +74,20 @@ export async function sendPasswordResetEmail(email, redirectTo) {
     redirectTo ? { redirectTo } : undefined
   );
   if (error) throw error;
+}
+
+/**
+ * Memverifikasi kode OTP reset kata sandi (type: "recovery") langsung di modal.
+ */
+export async function verifyPasswordResetOtp(email, token) {
+  if (!supabase) throw new Error("Konfigurasi Supabase belum siap.");
+  const { data, error } = await supabase.auth.verifyOtp({
+    email,
+    token,
+    type: "recovery"
+  });
+  if (error) throw error;
+  return data;
 }
 
 /**

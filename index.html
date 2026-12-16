@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="frontend/style.css?v=11">
+  <link rel="stylesheet" href="frontend/style.css?v=12">
 </head>
 <body>
   <!-- Container Notifikasi Toast (Paling Atas Layar) -->
@@ -788,7 +788,7 @@
     </div>
   </div>
 
-  <!-- Modal Lupa Kata Sandi (Kirim Tautan Reset ke Email) -->
+  <!-- Modal Lupa Kata Sandi (Kirim Kode OTP / Tautan Reset ke Email) -->
   <div id="forgotPasswordModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="forgotPasswordModalTitle" hidden>
     <div class="modal-card">
       <div class="modal-header">
@@ -801,9 +801,9 @@
         <h4 id="forgotPasswordModalTitle">Lupa Kata Sandi</h4>
         <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="forgotPasswordModal">&times;</button>
       </div>
-      <form id="forgotPasswordForm" novalidate>
-        <div class="modal-body">
-          <p>Masukkan alamat email akun InstaLite Anda. Kami akan mengirimkan tautan untuk mengatur ulang kata sandi.</p>
+      <div class="modal-body">
+        <p>Masukkan alamat email akun InstaLite Anda. Kami akan mengirimkan kode OTP atau tautan atur ulang kata sandi.</p>
+        <form id="forgotPasswordForm" novalidate>
           <div class="form-group">
             <label for="forgotEmail">Alamat Email <span class="required">*</span></label>
             <div class="input-wrapper">
@@ -814,16 +814,35 @@
               <input id="forgotEmail" type="email" placeholder="nama@email.com" autocomplete="email" required>
             </div>
           </div>
-          <div id="forgotPasswordStatus" class="auth-status-notice" hidden></div>
+          <div class="forgot-send-row">
+            <button id="sendResetPasswordBtn" class="btn-primary btn-block" type="submit">
+              <span class="btn-text">Kirim Kode OTP / Tautan Reset</span>
+              <span class="spinner" hidden></span>
+            </button>
+          </div>
+        </form>
+
+        <div id="forgotPasswordStatus" class="auth-status-notice" hidden></div>
+
+        <div class="forgot-otp-toggle-row">
+          <button id="toggleForgotOtpBtn" class="btn-text-link" type="button">Sudah punya kode OTP? Masukkan di sini</button>
         </div>
-        <div class="modal-footer">
-          <button id="cancelForgotPasswordBtn" class="btn-secondary" type="button" data-close-modal="forgotPasswordModal">Tutup</button>
-          <button id="sendResetPasswordBtn" class="btn-primary" type="submit">
-            <span class="btn-text">Kirim Tautan Reset</span>
+
+        <form id="forgotOtpForm" class="forgot-otp-box" hidden novalidate>
+          <div class="form-group">
+            <label for="forgotOtpCode">Kode OTP dari Email <span class="required">*</span></label>
+            <input id="forgotOtpCode" type="text" inputmode="numeric" maxlength="12" placeholder="Contoh: 123456" autocomplete="one-time-code" required>
+            <p class="field-hint">Masukkan kode OTP dari email (bila template email Supabase menampilkan kode <code>{{ .Token }}</code>), atau klik tautan reset di email.</p>
+          </div>
+          <button id="verifyForgotOtpBtn" class="btn-primary btn-block" type="submit">
+            <span class="btn-text">Verifikasi Kode OTP</span>
             <span class="spinner" hidden></span>
           </button>
-        </div>
-      </form>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button id="cancelForgotPasswordBtn" class="btn-secondary" type="button" data-close-modal="forgotPasswordModal">Tutup</button>
+      </div>
     </div>
   </div>
 
@@ -889,6 +908,6 @@
   </footer>
 
   <!-- Script Modul Utama (Frontend Entry) -->
-  <script type="module" src="frontend/app.js?v=8"></script>
+  <script type="module" src="frontend/app.js?v=9"></script>
 </body>
 </html>
