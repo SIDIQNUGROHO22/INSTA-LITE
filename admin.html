@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#2563eb">
+  <title>InstaLite Admin — Panel Pengelola</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="frontend/style.css?v=11">
+  <link rel="stylesheet" href="frontend/admin.css?v=1">
+</head>
+<body>
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Navbar Admin -->
+  <header class="navbar">
+    <div class="nav-content admin-nav-content">
+      <a class="brand" href="admin.html" aria-label="InstaLite Admin">
+        <span class="brand-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+        </span>
+        <span class="brand-text">InstaLite</span>
+        <span class="admin-brand-pill">Admin</span>
+      </a>
+
+      <nav class="nav-user-menu">
+        <a class="btn-secondary btn-sm admin-nav-link" href="index.html">Buka Web</a>
+        <button id="adminRefreshBtn" class="btn-secondary btn-sm" type="button" hidden>Refresh</button>
+        <button id="adminLogoutBtn" class="nav-btn-icon" type="button" title="Keluar" aria-label="Keluar" hidden>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="admin-container">
+    <!-- 1. LOGIN ADMIN -->
+    <section id="adminAuthSection" class="auth-card admin-auth-card">
+      <div class="auth-header">
+        <div class="auth-badge">
+          <span class="dot"></span> Panel Pengelola
+        </div>
+        <h1>Masuk Admin</h1>
+        <p class="auth-desc">Gunakan akun InstaLite yang terdaftar sebagai Admin di Supabase.</p>
+      </div>
+
+      <form id="adminLoginForm" class="auth-form" novalidate>
+        <div class="form-group">
+          <label for="adminEmail">Email Admin <span class="required">*</span></label>
+          <div class="input-wrapper">
+            <svg class="input-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+              <polyline points="22,6 12,13 2,6"></polyline>
+            </svg>
+            <input id="adminEmail" type="email" placeholder="admin@email.com" autocomplete="email" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="label-row">
+            <label for="adminPassword">Kata Sandi <span class="required">*</span></label>
+            <button id="toggleAdminPasswordBtn" class="btn-text-link" type="button">Lihat</button>
+          </div>
+          <div class="input-wrapper">
+            <svg class="input-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <input id="adminPassword" type="password" placeholder="Kata sandi akun" minlength="6" autocomplete="current-password" required>
+          </div>
+        </div>
+
+        <button id="adminLoginSubmit" class="btn-primary btn-block" type="submit">
+          <span class="btn-text">Masuk Panel Admin</span>
+          <span class="spinner" hidden></span>
+        </button>
+      </form>
+
+      <div class="admin-guide-link-row">
+        <button id="openAdminGuideBtn" class="btn-text-link" type="button">Cara Aktivasi Admin SQL</button>
+      </div>
+    </section>
+
+    <!-- 2. AKSES DITOLAK / SETUP BELUM DIJALANKAN -->
+    <section id="adminDeniedSection" class="card admin-denied-card" hidden>
+      <div class="modal-icon-circle icon-danger" style="margin: 0 auto 8px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="15" y1="9" x2="9" y2="15"></line>
+          <line x1="9" y1="9" x2="15" y2="15"></line>
+        </svg>
+      </div>
+      <h3 id="adminDeniedTitle">Akses Admin Diperlukan</h3>
+      <p id="adminDeniedDesc">Akun Anda belum terdaftar sebagai Admin di database Supabase.</p>
+      <div class="admin-denied-actions">
+        <button id="openDeniedGuideBtn" class="btn-secondary btn-sm" type="button">Lihat Panduan SQL</button>
+        <button id="deniedLogoutBtn" class="btn-primary btn-sm" type="button">Keluar &amp; Ganti Akun</button>
+      </div>
+    </section>
+
+    <!-- 3. DASHBOARD ADMIN UTAMA -->
+    <section id="adminDashboardSection" hidden>
+      <div class="admin-top-bar">
+        <div class="admin-top-title">
+          <h1>Dashboard Pengelola InstaLite</h1>
+          <p id="adminCurrentEmail">Masuk sebagai Admin</p>
+        </div>
+      </div>
+
+      <!-- Ringkasan Statistik -->
+      <div class="admin-stats-grid">
+        <div class="admin-stat-box">
+          <div class="admin-stat-label">Pengguna</div>
+          <div id="statTotalUsers" class="admin-stat-value">0</div>
+        </div>
+        <div class="admin-stat-box">
+          <div class="admin-stat-label">Diblokir</div>
+          <div id="statBannedUsers" class="admin-stat-value is-danger">0</div>
+        </div>
+        <div class="admin-stat-box">
+          <div class="admin-stat-label">Postingan</div>
+          <div id="statTotalPosts" class="admin-stat-value">0</div>
+        </div>
+        <div class="admin-stat-box">
+          <div class="admin-stat-label">Hari Ini</div>
+          <div id="statPostsToday" class="admin-stat-value">0</div>
+        </div>
+        <div class="admin-stat-box">
+          <div class="admin-stat-label">Komentar</div>
+          <div id="statTotalComments" class="admin-stat-value">0</div>
+        </div>
+        <div class="admin-stat-box">
+          <div class="admin-stat-label">Total Like</div>
+          <div id="statTotalLikes" class="admin-stat-value">0</div>
+        </div>
+      </div>
+
+      <!-- Panel Tab Moderasi -->
+      <div class="card admin-panel-card">
+        <div class="admin-tabs-bar" role="tablist">
+          <button id="adminTabPosts" class="admin-tab-btn is-active" type="button" data-admin-tab="posts" role="tab" aria-selected="true">
+            <span>Postingan</span>
+            <span id="badgePostsCount" class="admin-tab-count">0</span>
+          </button>
+          <button id="adminTabComments" class="admin-tab-btn" type="button" data-admin-tab="comments" role="tab" aria-selected="false">
+            <span>Komentar</span>
+            <span id="badgeCommentsCount" class="admin-tab-count">0</span>
+          </button>
+          <button id="adminTabUsers" class="admin-tab-btn" type="button" data-admin-tab="users" role="tab" aria-selected="false">
+            <span>Pengguna</span>
+            <span id="badgeUsersCount" class="admin-tab-count">0</span>
+          </button>
+          <button id="adminTabSetup" class="admin-tab-btn" type="button" data-admin-tab="setup" role="tab" aria-selected="false">
+            <span>Panduan SQL</span>
+          </button>
+        </div>
+
+        <!-- TAB POSTINGAN -->
+        <div id="panelAdminPosts">
+          <div class="admin-toolbar">
+            <div class="search-input-wrapper">
+              <svg class="search-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input id="adminPostSearch" class="admin-search-input" type="text" placeholder="Cari username atau caption...">
+            </div>
+            <select id="adminPostTypeFilter" class="sort-select">
+              <option value="all">Semua Tipe</option>
+              <option value="text">Teks</option>
+              <option value="image">Foto</option>
+              <option value="video">Video</option>
+            </select>
+          </div>
+          <div id="adminPostsList" class="admin-list"></div>
+          <div id="adminPostsEmpty" class="admin-empty-box" hidden>Tidak ada postingan yang cocok.</div>
+        </div>
+
+        <!-- TAB KOMENTAR -->
+        <div id="panelAdminComments" hidden>
+          <div class="admin-toolbar">
+            <div class="search-input-wrapper">
+              <svg class="search-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input id="adminCommentSearch" class="admin-search-input" type="text" placeholder="Cari username atau isi komentar...">
+            </div>
+          </div>
+          <div id="adminCommentsList" class="admin-list"></div>
+          <div id="adminCommentsEmpty" class="admin-empty-box" hidden>Tidak ada komentar yang cocok.</div>
+        </div>
+
+        <!-- TAB PENGGUNA -->
+        <div id="panelAdminUsers" hidden>
+          <div class="admin-toolbar">
+            <div class="search-input-wrapper">
+              <svg class="search-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input id="adminUserSearch" class="admin-search-input" type="text" placeholder="Cari username atau email pengguna...">
+            </div>
+            <select id="adminUserStatusFilter" class="sort-select">
+              <option value="all">Semua Status</option>
+              <option value="active">Aktif</option>
+              <option value="banned">Diblokir</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <div id="adminUsersList" class="admin-list"></div>
+          <div id="adminUsersEmpty" class="admin-empty-box" hidden>Tidak ada pengguna yang cocok.</div>
+        </div>
+
+        <!-- TAB PANDUAN SQL -->
+        <div id="panelAdminSetup" hidden>
+          <div class="admin-setup-box">
+            <p>Panel Admin ini menggunakan <strong>Row Level Security (RLS)</strong> dan fungsi RPC <code>SECURITY DEFINER</code> di Supabase sehingga tidak perlu menaruh kunci rahasia (<code>service_role</code>) di frontend.</p>
+            <ol>
+              <li>Jalankan file <code>backend/admin_schema.sql</code> di <strong>Supabase Dashboard → SQL Editor → Run</strong>.</li>
+              <li>Untuk menambah atau menetapkan Admin, jalankan query berikut di SQL Editor:
+                <pre class="code-preview"><code>insert into public.app_admins (user_id)
+select id from auth.users where email = 'email_admin@gmail.com'
+on conflict (user_id) do nothing;</code></pre>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <p id="status" class="sr-only" role="status" aria-live="polite"></p>
+  </main>
+
+  <!-- Modal Konfirmasi Aksi Admin -->
+  <div id="adminConfirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="adminConfirmTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-icon-circle icon-danger">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+        </div>
+        <h4 id="adminConfirmTitle">Konfirmasi Aksi</h4>
+        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="adminConfirmModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="adminConfirmMessage">Apakah Anda yakin?</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" type="button" data-close-modal="adminConfirmModal">Batal</button>
+        <button id="adminConfirmActionBtn" class="btn-danger" type="button">
+          <span class="btn-text">Ya, Lanjutkan</span>
+          <span class="spinner" hidden></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Panduan Aktivasi Admin -->
+  <div id="adminGuideModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="adminGuideTitle" hidden>
+    <div class="modal-card modal-large">
+      <div class="modal-header">
+        <div class="modal-icon-circle icon-info">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+        </div>
+        <h4 id="adminGuideTitle">Cara Aktivasi Panel Admin</h4>
+        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="adminGuideModal">&times;</button>
+      </div>
+      <div class="modal-body admin-setup-box">
+        <ol>
+          <li>Buka <strong>Supabase Dashboard → SQL Editor</strong>, salin seluruh isi file <code>backend/admin_schema.sql</code> lalu klik <strong>Run</strong>.</li>
+          <li>Jadikan akun InstaLite Anda sebagai Admin dengan menjalankan query ini:
+            <pre class="code-preview"><code>insert into public.app_admins (user_id)
+select id from auth.users where email = 'email_anda@gmail.com'
+on conflict (user_id) do nothing;</code></pre>
+          </li>
+          <li>Setelah itu login di halaman ini menggunakan email dan kata sandi akun tersebut.</li>
+        </ol>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-primary" type="button" data-close-modal="adminGuideModal">Mengerti</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-content">
+      <p>InstaLite Admin &copy; 2026 — Panel moderasi konten &amp; pengelolaan pengguna.</p>
+    </div>
+  </footer>
+
+  <script type="module" src="frontend/admin.js?v=1"></script>
+</body>
+</html>

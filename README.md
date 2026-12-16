@@ -3,6 +3,7 @@
 Aplikasi web media sosial ringan (Instagram Lite) berbasis **HTML, CSS, Vanilla JavaScript (ES Modules)** dan **Supabase** (Authentication, PostgreSQL Database, Realtime, & Storage — **100% gratis tanpa kartu kredit**).
 
 🌐 **Website Live (GitHub Pages):** https://sidiqnugroho22.github.io/INSTA-LITE/  
+🛡️ **Panel Admin:** https://sidiqnugroho22.github.io/INSTA-LITE/admin.html  
 📦 **Repository:** https://github.com/SIDIQNUGROHO22/INSTA-LITE
 
 ---
@@ -44,10 +45,13 @@ Akun berikut tersedia untuk mengetes fitur masuk, posting, **+ Ikuti**, **Mutual
 ## Struktur File & Pemisahan Frontend / Backend
 
 - `index.html` — Entry point aplikasi di root (agar kompatibel dengan GitHub Pages), memuat layout dashboard, form autentikasi & lupa kata sandi, feed, dan modal dialog.
+- `admin.html` — Halaman Panel Admin terpisah untuk memantau statistik, moderasi postingan/komentar, serta blokir/hapus akun pengguna.
 - `frontend/` — **Seluruh kode tampilan & interaksi pengguna (UI)**:
   - `frontend/style.css` — Styling modern dan responsif (*Liquid Glass*).
+  - `frontend/admin.css` — Styling khusus Panel Admin.
   - `frontend/ui.js` — Helper DOM, toast notification, kontrol modal, format tanggal, avatar, mention parser, dan toggle visibilitas kata sandi.
   - `frontend/app.js` — Controller frontend (state UI, render feed/profil/komentar/notifikasi/koneksi, dan event listener form).
+  - `frontend/admin.js` — Controller UI Panel Admin.
 - `backend/` — **Seluruh logika data, Supabase, Auth, Storage, & Realtime**:
   - `backend/supabaseClient.js` — Konfigurasi client Supabase (`SUPABASE_CONFIG`) dan cadangan media opsional (`CLOUDINARY_BACKUP_CONFIG`).
   - `backend/authService.js` — Layanan autentikasi (masuk, daftar, lupa/reset kata sandi, cek username, hapus akun).
@@ -56,7 +60,9 @@ Akun berikut tersedia untuk mengetes fitur masuk, posting, **+ Ikuti**, **Mutual
   - `backend/notificationService.js` — Layanan notifikasi dan mention `@username`.
   - `backend/storageService.js` — Validasi file, kompresi foto, upload Supabase Storage / fallback Cloudinary, dan pembersihan file.
   - `backend/realtimeService.js` — Subscription Supabase Realtime (`postgres_changes`).
+  - `backend/adminService.js` — Layanan backend Panel Admin (statistik, moderasi postingan/komentar, blokir & hapus pengguna).
   - `backend/supabase_schema.sql` — Script SQL lengkap untuk membuat tabel, Row Level Security (RLS), trigger profil, RPC hapus akun/cek username, bucket Storage `instalite-media`, dan Realtime publication.
+  - `backend/admin_schema.sql` — Script SQL opsional untuk mengaktifkan role Admin, moderasi konten, dan RPC statistik/pengguna pada `admin.html`.
 - `backup/firebase_cloudinary_backup/` — **Backup penuh versi Firebase + Cloudinary + Mutualan sebelumnya** (berisi `app.js`, `firebase.js`, `firestore.rules`, `index.html`, `style.css`, `README.md`) bila sewaktu-waktu ingin kembali ke Firebase.
 
 ---

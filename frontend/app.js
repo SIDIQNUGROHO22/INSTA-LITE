@@ -429,7 +429,9 @@ $("authForm")?.addEventListener("submit", async event => {
       if (data?.user) {
         await handleSignedInSession(data.user);
       }
-      showToast("Berhasil masuk. Selamat datang kembali!", "success");
+      if (activeSessionUserId) {
+        showToast("Berhasil masuk. Selamat datang kembali!", "success");
+      }
     }
   } catch (error) {
     console.error("Auth error detail:", error);
@@ -520,6 +522,12 @@ async function handleSignedInSession(user, preferredUsername = "") {
 
   try {
     const profile = await ensureProfileForUser(user, preferredUsername);
+    if (profile?.is_banned) {
+      await signOutUser().catch(() => {});
+      resetAppToLoggedOut();
+      showToast("Akun Anda sedang dibatasi/diblokir oleh Admin.", "error");
+      return;
+    }
     currentProfile = profile;
     updateProfileUI(profile);
 
