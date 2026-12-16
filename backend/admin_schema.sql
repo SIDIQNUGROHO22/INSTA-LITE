@@ -233,8 +233,43 @@ $$;
 grant execute on function public.admin_delete_user(uuid) to authenticated;
 
 -- ============================================================================
--- 5. AKTIVASI ADMIN PERTAMA (GANTI EMAIL DI BAWAH LALU RUN)
+-- 5. FUNGSI AKTIVASI ADMIN LEWAT EMAIL (AMAN, HANYA BISA DI SQL EDITOR)
 -- ============================================================================
--- insert into public.app_admins (user_id)
--- select id from auth.users where email = 'EMAIL_ADMIN_ANDA@gmail.com'
--- on conflict (user_id) do nothing;
+create or replace function public.promote_admin_by_email(p_email text)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  target_uid uuid;
+  target_email text := lower(trim(coalesce(p_email, '')));
+  fallback_username text;
+begin
+  select id into target_uid
+  from auth.users
+  where lower(email) = target_email
+  limit 1;
+
+  if target_uid is null then
+    raise exception 'Email "%" belum terdaftar di Authentication -> Users. Daftar dulu di InstaLite atau buat user di menu Authentication.', target_email;
+  end if;
+
+  fallback_username := 'admin_' || left(replace(target_uid::text, '-', ''), 8);
+
+  insert into public.profiles (id, username, bio, photo_url, photo_path)
+  values (target_uid, fallback_username, '', '', '')
+  on conflict (id) do nothing;
+
+  insert into public.app_admins (user_id)
+  values (target_uid)
+  on conflict (user_id) do nothing;
+
+  return 'Berhasil menjadikan ' || target_email || ' sebagai Admin (user_id: ' || target_uid::text || ')';
+end;
+$$;
+
+revoke all on function public.promote_admin_by_email(text) from public, anon, authenticated;
+
+-- Jalankan baris ini setelah mengganti email admin Anda:
+-- select public.promote_admin_by_email('sidiqnugroho777@gmail.com');

@@ -527,6 +527,11 @@ const handleAdminLogout = async () => {
 
 $("adminLogoutBtn")?.addEventListener("click", handleAdminLogout);
 $("deniedLogoutBtn")?.addEventListener("click", handleAdminLogout);
+$("recheckAdminBtn")?.addEventListener("click", async () => {
+  if (currentAdminUser) {
+    await handleAdminSession(currentAdminUser);
+  }
+});
 
 $("adminRefreshBtn")?.addEventListener("click", async () => {
   try {

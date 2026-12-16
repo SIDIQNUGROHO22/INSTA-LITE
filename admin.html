@@ -102,6 +102,7 @@
       <h3 id="adminDeniedTitle">Akses Admin Diperlukan</h3>
       <p id="adminDeniedDesc">Akun Anda belum terdaftar sebagai Admin di database Supabase.</p>
       <div class="admin-denied-actions">
+        <button id="recheckAdminBtn" class="btn-secondary btn-sm" type="button">Cek Ulang Akses</button>
         <button id="openDeniedGuideBtn" class="btn-secondary btn-sm" type="button">Lihat Panduan SQL</button>
         <button id="deniedLogoutBtn" class="btn-primary btn-sm" type="button">Keluar &amp; Ganti Akun</button>
       </div>
@@ -227,10 +228,8 @@
             <p>Panel Admin ini menggunakan <strong>Row Level Security (RLS)</strong> dan fungsi RPC <code>SECURITY DEFINER</code> di Supabase sehingga tidak perlu menaruh kunci rahasia (<code>service_role</code>) di frontend.</p>
             <ol>
               <li>Jalankan file <code>backend/admin_schema.sql</code> di <strong>Supabase Dashboard → SQL Editor → Run</strong>.</li>
-              <li>Untuk menambah atau menetapkan Admin, jalankan query berikut di SQL Editor:
-                <pre class="code-preview"><code>insert into public.app_admins (user_id)
-select id from auth.users where email = 'email_admin@gmail.com'
-on conflict (user_id) do nothing;</code></pre>
+              <li>Untuk menambah atau menetapkan Admin, jalankan query berikut di SQL Editor (pastikan akun sudah terdaftar di InstaLite / Authentication):
+                <pre class="code-preview"><code>select public.promote_admin_by_email('email_admin@gmail.com');</code></pre>
               </li>
             </ol>
           </div>
@@ -285,10 +284,8 @@ on conflict (user_id) do nothing;</code></pre>
       <div class="modal-body admin-setup-box">
         <ol>
           <li>Buka <strong>Supabase Dashboard → SQL Editor</strong>, salin seluruh isi file <code>backend/admin_schema.sql</code> lalu klik <strong>Run</strong>.</li>
-          <li>Jadikan akun InstaLite Anda sebagai Admin dengan menjalankan query ini:
-            <pre class="code-preview"><code>insert into public.app_admins (user_id)
-select id from auth.users where email = 'email_anda@gmail.com'
-on conflict (user_id) do nothing;</code></pre>
+          <li>Jadikan akun InstaLite Anda sebagai Admin dengan menjalankan query ini (pastikan akun sudah terdaftar):
+            <pre class="code-preview"><code>select public.promote_admin_by_email('email_anda@gmail.com');</code></pre>
           </li>
           <li>Setelah itu login di halaman ini menggunakan email dan kata sandi akun tersebut.</li>
         </ol>
@@ -305,6 +302,6 @@ on conflict (user_id) do nothing;</code></pre>
     </div>
   </footer>
 
-  <script type="module" src="frontend/admin.js?v=1"></script>
+  <script type="module" src="frontend/admin.js?v=2"></script>
 </body>
 </html>
