@@ -174,7 +174,6 @@ function ensureBackendConfigured() {
 }
 
 $("openSupabaseGuideBannerBtn")?.addEventListener("click", () => openModal("supabaseGuideModal"));
-$("mediaStorageHelpBtn")?.addEventListener("click", () => openModal("supabaseGuideModal"));
 $("dismissSupabaseGuideBtn")?.addEventListener("click", () => closeModal("supabaseGuideModal"));
 
 checkSupabaseReady();

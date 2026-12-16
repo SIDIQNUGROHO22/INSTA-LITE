@@ -1,4 +1,8 @@
-import { hasSupabaseConfig } from "../backend/supabaseClient.js";
+import {
+  SUPABASE_CONFIG,
+  hasSupabaseConfig,
+  hasCloudinaryBackupConfig
+} from "../backend/supabaseClient.js";
 import {
   getAuthErrorMessage,
   signInUser,
@@ -76,6 +80,7 @@ function switchAdminTab(tabName) {
   $("panelAdminComments").hidden = tabName !== "comments";
   $("panelAdminUsers").hidden = tabName !== "users";
   $("panelAdminSetup").hidden = tabName !== "setup";
+  $("panelAdminStorage").hidden = tabName !== "storage";
 }
 
 document.querySelectorAll(".admin-tab-btn").forEach(btn => {
@@ -440,6 +445,15 @@ function renderAdminUsers() {
 }
 
 async function loadAdminDashboard() {
+  const storageStatusEl = $("adminStorageStatusText");
+  if (storageStatusEl) {
+    const bucket = (SUPABASE_CONFIG?.storageBucket || "instalite-media").trim();
+    const backupLabel = hasCloudinaryBackupConfig()
+      ? "Backup Cloudinary: Aktif"
+      : "Backup Cloudinary: Belum diisi (Opsional)";
+    storageStatusEl.textContent = `Bucket Supabase: "${bucket}" • ${backupLabel}`;
+  }
+
   adminData = await fetchAdminOverviewData();
   renderAdminStats();
   renderAdminPosts();

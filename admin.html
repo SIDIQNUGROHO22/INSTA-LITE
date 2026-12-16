@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="frontend/style.css?v=14">
+  <link rel="stylesheet" href="frontend/style.css?v=15">
   <link rel="stylesheet" href="frontend/admin.css?v=1">
 </head>
 <body>
@@ -163,6 +163,9 @@
           <button id="adminTabSetup" class="admin-tab-btn" type="button" data-admin-tab="setup" role="tab" aria-selected="false">
             <span>Panduan SQL</span>
           </button>
+          <button id="adminTabStorage" class="admin-tab-btn" type="button" data-admin-tab="storage" role="tab" aria-selected="false">
+            <span>Storage &amp; Backup</span>
+          </button>
         </div>
 
         <!-- TAB POSTINGAN -->
@@ -234,6 +237,34 @@
             </ol>
           </div>
         </div>
+
+        <!-- TAB STORAGE & BACKUP MEDIA -->
+        <div id="panelAdminStorage" hidden>
+          <div class="admin-setup-box">
+            <p>InstaLite memakai <strong>Supabase Storage</strong> (1 GB gratis tanpa kartu kredit) untuk foto &amp; video, serta dukungan cadangan opsional ke <strong>Cloudinary</strong>:</p>
+            <div class="admin-row" style="margin-bottom: 10px;">
+              <div class="admin-row-info">
+                <div class="admin-row-title-line">
+                  <span class="admin-row-author">Status Storage Aktif</span>
+                </div>
+                <div id="adminStorageStatusText" class="admin-row-sub">Memeriksa konfigurasi...</div>
+              </div>
+            </div>
+            <ol>
+              <li>Buat project gratis di <a href="https://supabase.com" target="_blank" rel="noopener">supabase.com</a>.</li>
+              <li>Jalankan seluruh isi file <code>backend/supabase_schema.sql</code> di <strong>SQL Editor → Run</strong> (otomatis membuat tabel, RLS, trigger profil, dan bucket <code>instalite-media</code>).</li>
+              <li>Salin <strong>Project URL</strong> dan <strong>anon / publishable key</strong> dari <strong>Project Settings → API</strong> ke file <code>backend/supabaseClient.js</code>:
+                <pre class="code-preview"><code>export const SUPABASE_CONFIG = {
+  url: "https://project-anda.supabase.co",
+  anonKey: "anon_key_anda",
+  storageBucket: "instalite-media"
+};</code></pre>
+              </li>
+              <li><strong>Backup Media Opsional (Cloudinary — 25 GB/bulan):</strong> Jika kuota 1 GB Supabase Storage mulai penuh, isi <code>CLOUDINARY_BACKUP_CONFIG</code> (<em>cloudName</em> &amp; preset bertipe <em>Unsigned</em>) di <code>backend/supabaseClient.js</code> sebagai fallback otomatis.</li>
+            </ol>
+            <p class="hint"><strong>Arsip Versi Lama:</strong> File versi Firebase sebelumnya tersimpan utuh di folder <code>backup/firebase_cloudinary_backup/</code>.</p>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -302,6 +333,6 @@
     </div>
   </footer>
 
-  <script type="module" src="frontend/admin.js?v=2"></script>
+  <script type="module" src="frontend/admin.js?v=3"></script>
 </body>
 </html>
