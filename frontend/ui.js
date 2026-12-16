@@ -65,8 +65,11 @@ export function parseMentionsToHtml(text) {
   const div = document.createElement("div");
   div.textContent = text;
   const escaped = div.innerHTML;
-  return escaped.replace(/@([a-zA-Z0-9_.]{3,30})/g, (match, username) => {
-    return `<span class="mention-tag" data-username="${username}">@${username}</span>`;
+  return escaped.replace(/(^|[^a-zA-Z0-9_])@([a-zA-Z0-9_.]{3,30})/g, (match, prefix, rawUsername) => {
+    const clean = rawUsername.replace(/\.+$/, "");
+    const trailingDots = rawUsername.slice(clean.length);
+    if (clean.length < 3) return match;
+    return `${prefix}<button type="button" class="mention-tag" data-username="${clean}" title="Lihat profil @${clean}">@${clean}</button>${trailingDots}`;
   });
 }
 

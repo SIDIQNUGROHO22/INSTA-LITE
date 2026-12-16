@@ -24,6 +24,7 @@ import {
   fetchProfileByUsername,
   fetchProfilesByIds,
   discoverProfiles,
+  searchProfilesForMention,
   fetchUserProfileStats,
   fetchFollowSets,
   followUser,
@@ -150,6 +151,9 @@ let userFollowingSet = new Set();
 let userFollowersSet = new Set();
 let rawNotifications = [];
 let activeCommentPost = null;
+let activeReplyTarget = null;
+let activePostCommentsCache = [];
+const mentionControllers = [];
 const postLikesCache = new Map(); // postId => { count: number, userLiked: boolean }
 const postCommentsCache = new Map(); // postId => { count: number }
 const likingPostsSet = new Set();
@@ -204,6 +208,8 @@ initModalDismissHandlers(modal => {
   }
   if (modal.id === "commentModal") {
     activeCommentPost = null;
+    clearActiveReplyTarget();
+    closeAllMentionDropdowns();
   }
 });
 
@@ -570,6 +576,10 @@ function resetAppToLoggedOut() {
   userProfilesCache.clear();
   rawFeedPosts = [];
   rawNotifications = [];
+  activeCommentPost = null;
+  activeReplyTarget = null;
+  activePostCommentsCache = [];
+  closeAllMentionDropdowns();
   userBookmarksSet.clear();
   userHiddenPostsSet.clear();
   userFollowingSet.clear();
@@ -1050,6 +1060,7 @@ $("postForm")?.addEventListener("submit", async event => {
     }
 
     $("postForm").reset();
+    closeAllMentionDropdowns();
     $("captionCounter").textContent = "0/2200";
     if (selectedMediaObjectUrl) {
       URL.revokeObjectURL(selectedMediaObjectUrl);
@@ -1720,11 +1731,65 @@ async function togglePostLike(postId) {
   }
 }
 
+function closeAllMentionDropdowns() {
+  mentionControllers.forEach(ctrl => ctrl.close());
+}
+
+function clearActiveReplyTarget() {
+  activeReplyTarget = null;
+  const banner = $("commentReplyBanner");
+  const label = $("commentReplyLabel");
+  const input = $("commentInput");
+  if (banner) banner.hidden = true;
+  if (label) label.textContent = "";
+  if (input) input.placeholder = "Tulis komentar atau balasan... Ketik @ untuk mention";
+}
+
+function startReplyToComment({ rootParentId, targetComment }) {
+  if (!targetComment || !rootParentId) return;
+  const targetUsername = safeText(targetComment.username || "Pengguna");
+  activeReplyTarget = {
+    parentCommentId: rootParentId,
+    targetCommentId: targetComment.id,
+    targetUserId: targetComment.user_id,
+    targetUsername
+  };
+
+  const banner = $("commentReplyBanner");
+  const label = $("commentReplyLabel");
+  const input = $("commentInput");
+  if (label) label.textContent = `Membalas @${targetUsername}`;
+  if (banner) banner.hidden = false;
+
+  if (input) {
+    input.placeholder = `Tulis balasan untuk @${targetUsername}...`;
+    if (targetComment.parent_comment_id && targetComment.user_id !== currentUser?.id) {
+      const mentionPrefix = `@${targetUsername} `;
+      const curVal = input.value;
+      if (!curVal.toLowerCase().startsWith(`@${targetUsername.toLowerCase()}`)) {
+        input.value = curVal.trim() ? `${mentionPrefix}${curVal}` : mentionPrefix;
+        const counter = $("commentCharCounter");
+        if (counter) counter.textContent = `${input.value.length}/500`;
+      }
+    }
+    input.focus();
+    const endPos = input.value.length;
+    input.setSelectionRange(endPos, endPos);
+  }
+}
+
+$("cancelReplyBtn")?.addEventListener("click", () => {
+  clearActiveReplyTarget();
+  $("commentInput")?.focus();
+});
+
 function openCommentModal(postId) {
   const post = rawFeedPosts.find(p => p.id === postId);
   if (!post) return;
 
   activeCommentPost = post;
+  clearActiveReplyTarget();
+  closeAllMentionDropdowns();
 
   const authorUsername = safeText(post.username || "Pengguna");
   const authorInitial = authorUsername.charAt(0).toUpperCase();
@@ -1749,7 +1814,88 @@ function openCommentModal(postId) {
   setTimeout(() => commentInput?.focus(), 100);
 }
 
-async function loadActivePostComments(postId) {
+function createCommentItemElement(c, postId, { isReply = false, rootParentId }) {
+  const item = document.createElement("div");
+  item.className = isReply ? "comment-item is-reply" : "comment-item";
+  item.dataset.commentId = c.id;
+
+  const cUsername = safeText(c.username || "Pengguna");
+  const cInitial = cUsername.charAt(0).toUpperCase();
+  const cDate = formatDate(c.created_at);
+
+  const avatarEl = document.createElement("div");
+  avatarEl.className = "avatar-mini comment-item-avatar post-author-name-clickable";
+  avatarEl.title = `Lihat profil ${cUsername}`;
+  avatarEl.addEventListener("click", () => showUserProfilePreview(cUsername));
+  renderAvatarElement(avatarEl, c.photo_url, cInitial, cUsername);
+
+  const contentBox = document.createElement("div");
+  contentBox.className = "comment-item-content";
+
+  const headerBox = document.createElement("div");
+  headerBox.className = "comment-item-header";
+
+  const authorWrap = document.createElement("div");
+  authorWrap.className = "comment-author-wrap";
+
+  const authorNameEl = document.createElement("span");
+  authorNameEl.className = "comment-author";
+  authorNameEl.textContent = cUsername;
+  authorNameEl.title = `Lihat profil ${cUsername}`;
+  authorNameEl.addEventListener("click", () => showUserProfilePreview(cUsername));
+
+  const timeEl = document.createElement("span");
+  timeEl.className = "comment-time";
+  timeEl.textContent = cDate;
+
+  authorWrap.append(authorNameEl, timeEl);
+  headerBox.append(authorWrap);
+
+  if (currentUser && c.user_id === currentUser.id) {
+    const deleteBtn = document.createElement("button");
+    deleteBtn.className = "btn-delete-comment";
+    deleteBtn.type = "button";
+    deleteBtn.title = "Hapus Komentar Saya";
+    deleteBtn.innerHTML = `
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="3 6 5 6 21 6"></polyline>
+        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+      </svg>
+    `;
+    deleteBtn.addEventListener("click", () => handleDeleteComment(postId, c.id));
+    headerBox.append(deleteBtn);
+  }
+
+  const textBox = document.createElement("p");
+  textBox.className = "comment-text";
+  textBox.innerHTML = parseMentionsToHtml(c.text);
+
+  const actionsRow = document.createElement("div");
+  actionsRow.className = "comment-item-actions";
+
+  const replyBtn = document.createElement("button");
+  replyBtn.className = "btn-reply-comment";
+  replyBtn.type = "button";
+  replyBtn.textContent = "Balas";
+  replyBtn.addEventListener("click", () => startReplyToComment({ rootParentId, targetComment: c }));
+  actionsRow.append(replyBtn);
+
+  contentBox.append(headerBox, textBox, actionsRow);
+  item.append(avatarEl, contentBox);
+  return item;
+}
+
+function resolveRootCommentId(comment, commentById) {
+  let cursor = comment;
+  const visited = new Set();
+  while (cursor?.parent_comment_id && commentById.has(cursor.parent_comment_id) && !visited.has(cursor.id)) {
+    visited.add(cursor.id);
+    cursor = commentById.get(cursor.parent_comment_id);
+  }
+  return cursor?.id || comment.id;
+}
+
+async function loadActivePostComments(postId, options = {}) {
   if (!postId) return;
   const commentsList = $("commentModalList");
   const emptyState = $("commentEmptyState");
@@ -1761,7 +1907,18 @@ async function loadActivePostComments(postId) {
     return;
   }
 
-  if (!comments || comments.length === 0) {
+  activePostCommentsCache = comments || [];
+  activePostCommentsCache.forEach(c => {
+    if (c.user_id && c.username && !userProfilesCache.has(c.user_id)) {
+      userProfilesCache.set(c.user_id, {
+        id: c.user_id,
+        username: c.username,
+        photo_url: c.photo_url || ""
+      });
+    }
+  });
+
+  if (activePostCommentsCache.length === 0) {
     commentsList.replaceChildren();
     if (emptyState) emptyState.hidden = false;
     return;
@@ -1770,66 +1927,53 @@ async function loadActivePostComments(postId) {
   if (emptyState) emptyState.hidden = true;
   commentsList.replaceChildren();
 
-  comments.forEach(c => {
-    const item = document.createElement("div");
-    item.className = "comment-item";
+  const commentById = new Map(activePostCommentsCache.map(c => [c.id, c]));
+  const topLevel = [];
+  const repliesByParent = new Map();
 
-    const cUsername = safeText(c.username || "Pengguna");
-    const cInitial = cUsername.charAt(0).toUpperCase();
-    const cDate = formatDate(c.created_at);
+  activePostCommentsCache.forEach(c => {
+    if (c.parent_comment_id && commentById.has(c.parent_comment_id)) {
+      const rootId = resolveRootCommentId(c, commentById);
+      if (!repliesByParent.has(rootId)) repliesByParent.set(rootId, []);
+      repliesByParent.get(rootId).push(c);
+    } else {
+      topLevel.push(c);
+    }
+  });
 
-    const avatarEl = document.createElement("div");
-    avatarEl.className = "avatar-mini comment-item-avatar";
-    renderAvatarElement(avatarEl, c.photo_url, cInitial, cUsername);
+  topLevel.forEach(parent => {
+    const threadEl = document.createElement("div");
+    threadEl.className = "comment-thread";
+    threadEl.dataset.threadId = parent.id;
 
-    const contentBox = document.createElement("div");
-    contentBox.className = "comment-item-content";
+    threadEl.append(createCommentItemElement(parent, postId, { isReply: false, rootParentId: parent.id }));
 
-    const headerBox = document.createElement("div");
-    headerBox.className = "comment-item-header";
-
-    const authorWrap = document.createElement("div");
-    authorWrap.className = "comment-author-wrap";
-
-    const authorNameEl = document.createElement("span");
-    authorNameEl.className = "comment-author";
-    authorNameEl.textContent = cUsername;
-    authorNameEl.title = `Lihat profil ${cUsername}`;
-    authorNameEl.addEventListener("click", () => showUserProfilePreview(cUsername));
-
-    const timeEl = document.createElement("span");
-    timeEl.className = "comment-time";
-    timeEl.textContent = cDate;
-
-    authorWrap.append(authorNameEl, timeEl);
-    headerBox.append(authorWrap);
-
-    if (currentUser && c.user_id === currentUser.id) {
-      const deleteBtn = document.createElement("button");
-      deleteBtn.className = "btn-delete-comment";
-      deleteBtn.type = "button";
-      deleteBtn.title = "Hapus Komentar Saya";
-      deleteBtn.innerHTML = `
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="3 6 5 6 21 6"></polyline>
-          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-        </svg>
-      `;
-      deleteBtn.addEventListener("click", () => handleDeleteComment(postId, c.id));
-      headerBox.append(deleteBtn);
+    const replies = repliesByParent.get(parent.id) || [];
+    if (replies.length > 0) {
+      const repliesWrap = document.createElement("div");
+      repliesWrap.className = "comment-replies-list";
+      replies.forEach(reply => {
+        repliesWrap.append(createCommentItemElement(reply, postId, { isReply: true, rootParentId: parent.id }));
+      });
+      threadEl.append(repliesWrap);
     }
 
-    const textBox = document.createElement("p");
-    textBox.className = "comment-text";
-    textBox.innerHTML = parseMentionsToHtml(c.text);
-
-    contentBox.append(headerBox, textBox);
-    item.append(avatarEl, contentBox);
-    commentsList.append(item);
+    commentsList.append(threadEl);
   });
 
   const modalBody = commentsList.closest(".comment-modal-body");
-  if (modalBody) modalBody.scrollTop = modalBody.scrollHeight;
+  if (options.focusCommentId) {
+    const targetEl = commentsList.querySelector(`[data-comment-id="${options.focusCommentId}"]`);
+    if (targetEl) {
+      targetEl.classList.add("is-highlight");
+      targetEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      setTimeout(() => targetEl.classList.remove("is-highlight"), 1500);
+      return;
+    }
+  }
+  if (modalBody && !options.preserveScroll) {
+    modalBody.scrollTop = modalBody.scrollHeight;
+  }
 }
 
 $("commentInput")?.addEventListener("input", event => {
@@ -1860,6 +2004,7 @@ $("commentForm")?.addEventListener("submit", async event => {
 
   const postId = activeCommentPost.id;
   const postAuthorUid = activeCommentPost.user_id;
+  const replySnapshot = activeReplyTarget ? { ...activeReplyTarget } : null;
 
   try {
     const insertedComment = await createPostComment({
@@ -1867,20 +2012,35 @@ $("commentForm")?.addEventListener("submit", async event => {
       userId: currentUser.id,
       username: currentProfile.username,
       photoUrl: currentProfile.photo_url || "",
-      text
+      text,
+      parentCommentId: replySnapshot?.parentCommentId || null
     });
 
     input.value = "";
     const counter = $("commentCharCounter");
     if (counter) counter.textContent = "0/500";
+    clearActiveReplyTarget();
+    closeAllMentionDropdowns();
 
     await Promise.all([
-      loadActivePostComments(postId),
+      loadActivePostComments(postId, { focusCommentId: insertedComment?.id }),
       refreshPostCommentsCount(postId)
     ]);
 
-    if (postAuthorUid && postAuthorUid !== currentUser.id) {
-      const snippet = text.length > 50 ? text.slice(0, 47) + "..." : text;
+    const snippet = text.length > 50 ? text.slice(0, 47) + "..." : text;
+    if (replySnapshot?.targetUserId && replySnapshot.targetUserId !== currentUser.id) {
+      createNotification({
+        recipientId: replySnapshot.targetUserId,
+        senderId: currentUser.id,
+        senderUsername: currentProfile.username,
+        type: "comment",
+        postId,
+        commentId: insertedComment?.id || null,
+        message: `${currentProfile.username} membalas komentar Anda: "${snippet}"`
+      });
+    }
+
+    if (postAuthorUid && postAuthorUid !== currentUser.id && postAuthorUid !== replySnapshot?.targetUserId) {
       createNotification({
         recipientId: postAuthorUid,
         senderId: currentUser.id,
@@ -1901,7 +2061,7 @@ $("commentForm")?.addEventListener("submit", async event => {
       onProfileCached: p => userProfilesCache.set(p.id, p)
     }).catch(err => console.warn("Mention notifications notice:", err));
 
-    showToast("Komentar berhasil dikirim.", "success");
+    showToast(replySnapshot ? "Balasan komentar berhasil dikirim." : "Komentar berhasil dikirim.", "success");
   } catch (error) {
     console.error("Save comment error:", error);
     showToast("Gagal mengirim komentar: " + error.message, "error");
@@ -1915,8 +2075,11 @@ async function handleDeleteComment(postId, commentId) {
   if (!currentUser) return;
   try {
     await deletePostComment(commentId, currentUser.id);
+    if (activeReplyTarget && (activeReplyTarget.targetCommentId === commentId || activeReplyTarget.parentCommentId === commentId)) {
+      clearActiveReplyTarget();
+    }
     await Promise.all([
-      loadActivePostComments(postId),
+      loadActivePostComments(postId, { preserveScroll: true }),
       refreshPostCommentsCount(postId)
     ]);
     showToast("Komentar berhasil dihapus.", "success");
@@ -1927,8 +2090,256 @@ async function handleDeleteComment(postId, commentId) {
 }
 
 /* ==========================================================================
-   9. MENTION @USERNAME & PREVIEW PROFIL PENGGUNA
+   9. MENTION @USERNAME, AUTOCOMPLETE & PREVIEW PROFIL PENGGUNA
    ========================================================================== */
+function getLocalMentionCandidates(query) {
+  const lower = (query || "").toLowerCase();
+  const byKey = new Map();
+
+  const register = profile => {
+    if (!profile?.username || profile.is_banned) return;
+    if (currentUser && profile.id === currentUser.id) return;
+    const key = profile.username.toLowerCase();
+    if (lower && !key.includes(lower)) return;
+    if (!byKey.has(key)) byKey.set(key, profile);
+  };
+
+  activePostCommentsCache.forEach(c => {
+    if (c.user_id && c.username) {
+      register(userProfilesCache.get(c.user_id) || {
+        id: c.user_id,
+        username: c.username,
+        photo_url: c.photo_url || ""
+      });
+    }
+  });
+
+  if (activeCommentPost?.user_id && activeCommentPost?.username) {
+    register(userProfilesCache.get(activeCommentPost.user_id) || {
+      id: activeCommentPost.user_id,
+      username: activeCommentPost.username,
+      photo_url: ""
+    });
+  }
+
+  userProfilesCache.forEach(p => register(p));
+
+  const list = Array.from(byKey.values());
+  list.sort((a, b) => {
+    const aStarts = lower && a.username.toLowerCase().startsWith(lower) ? 0 : 1;
+    const bStarts = lower && b.username.toLowerCase().startsWith(lower) ? 0 : 1;
+    if (aStarts !== bStarts) return aStarts - bStarts;
+    const aRel = getFollowRelation(a.id);
+    const bRel = getFollowRelation(b.id);
+    const aScore = aRel.isMutual ? 0 : (aRel.isFollowing ? 1 : 2);
+    const bScore = bRel.isMutual ? 0 : (bRel.isFollowing ? 1 : 2);
+    if (aScore !== bScore) return aScore - bScore;
+    return a.username.localeCompare(b.username);
+  });
+
+  return list.slice(0, 8);
+}
+
+function attachMentionAutocomplete(textarea, dropdown) {
+  if (!textarea || !dropdown) return null;
+
+  let activeMention = null;
+  let suggestions = [];
+  let activeIndex = 0;
+  let debounceTimer = null;
+  let fetchSeq = 0;
+
+  const close = () => {
+    clearTimeout(debounceTimer);
+    activeMention = null;
+    suggestions = [];
+    activeIndex = 0;
+    dropdown.hidden = true;
+    dropdown.replaceChildren();
+  };
+
+  const insertSelectedUser = user => {
+    if (!activeMention || !user?.username) return;
+    userProfilesCache.set(user.id, user);
+    const val = textarea.value;
+    const insertion = `@${user.username} `;
+    const nextVal = val.slice(0, activeMention.startIndex) + insertion + val.slice(activeMention.endIndex);
+    const nextCaret = activeMention.startIndex + insertion.length;
+
+    textarea.value = nextVal;
+    close();
+    textarea.focus();
+    textarea.setSelectionRange(nextCaret, nextCaret);
+    textarea.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+
+  const renderDropdown = (loading = false) => {
+    if (!activeMention) return;
+    dropdown.replaceChildren();
+
+    if (suggestions.length === 0) {
+      const emptyEl = document.createElement("div");
+      emptyEl.className = "mention-autocomplete-empty";
+      emptyEl.textContent = loading
+        ? "Mencari pengguna..."
+        : (activeMention.query ? `Tidak ada pengguna "@${activeMention.query}"` : "Belum ada saran pengguna.");
+      dropdown.append(emptyEl);
+      dropdown.hidden = false;
+      return;
+    }
+
+    if (activeIndex >= suggestions.length) activeIndex = 0;
+
+    suggestions.forEach((user, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = idx === activeIndex ? "mention-option-btn is-active" : "mention-option-btn";
+      btn.setAttribute("role", "option");
+      btn.setAttribute("aria-selected", idx === activeIndex ? "true" : "false");
+
+      const avatar = document.createElement("div");
+      avatar.className = "avatar-mini mention-option-avatar";
+      const uname = safeText(user.username || "Pengguna");
+      renderAvatarElement(avatar, user.photo_url, uname.charAt(0).toUpperCase(), uname);
+
+      const meta = document.createElement("div");
+      meta.className = "mention-option-meta";
+
+      const unameEl = document.createElement("span");
+      unameEl.className = "mention-option-username";
+      unameEl.textContent = `@${uname}`;
+
+      const subEl = document.createElement("span");
+      subEl.className = "mention-option-sub";
+      subEl.textContent = user.bio ? user.bio : "Pengguna InstaLite";
+
+      meta.append(unameEl, subEl);
+      btn.append(avatar, meta);
+
+      const rel = getFollowRelation(user.id);
+      if (rel.isMutual || rel.isFollowing) {
+        const tag = document.createElement("span");
+        tag.className = "mention-option-tag";
+        tag.textContent = rel.isMutual ? "Mutual" : "Mengikuti";
+        btn.append(tag);
+      }
+
+      btn.addEventListener("mousedown", ev => ev.preventDefault());
+      btn.addEventListener("click", ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        insertSelectedUser(user);
+      });
+
+      dropdown.append(btn);
+    });
+
+    dropdown.hidden = false;
+  };
+
+  const evaluateMentionAtCaret = () => {
+    if (!currentUser || !hasSupabaseConfig()) {
+      close();
+      return;
+    }
+
+    const caret = textarea.selectionStart ?? textarea.value.length;
+    const before = textarea.value.slice(0, caret);
+    const match = before.match(/(?:^|[\s(\["'])@([a-zA-Z0-9_.]*)$/);
+    if (!match) {
+      close();
+      return;
+    }
+
+    const query = match[1] || "";
+    const startIndex = caret - query.length - 1;
+    activeMention = { startIndex, endIndex: caret, query };
+    activeIndex = 0;
+
+    suggestions = getLocalMentionCandidates(query);
+    renderDropdown(suggestions.length === 0);
+
+    const seq = ++fetchSeq;
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(async () => {
+      try {
+        const remote = await searchProfilesForMention(currentUser.id, query, 8);
+        if (seq !== fetchSeq || !activeMention) return;
+
+        remote.forEach(p => {
+          if (p?.id) userProfilesCache.set(p.id, p);
+        });
+
+        const mergedMap = new Map();
+        suggestions.forEach(u => mergedMap.set(u.username.toLowerCase(), u));
+        remote.forEach(u => {
+          if (u?.username && !u.is_banned) {
+            mergedMap.set(u.username.toLowerCase(), u);
+          }
+        });
+
+        const lower = query.toLowerCase();
+        const merged = Array.from(mergedMap.values()).filter(u =>
+          !lower || u.username.toLowerCase().includes(lower)
+        );
+        merged.sort((a, b) => {
+          const aStarts = lower && a.username.toLowerCase().startsWith(lower) ? 0 : 1;
+          const bStarts = lower && b.username.toLowerCase().startsWith(lower) ? 0 : 1;
+          if (aStarts !== bStarts) return aStarts - bStarts;
+          return a.username.localeCompare(b.username);
+        });
+
+        suggestions = merged.slice(0, 8);
+        renderDropdown(false);
+      } catch (err) {
+        console.warn("Mention lookup error:", err);
+        if (seq === fetchSeq && activeMention) renderDropdown(false);
+      }
+    }, query ? 120 : 0);
+  };
+
+  textarea.addEventListener("input", evaluateMentionAtCaret);
+  textarea.addEventListener("click", evaluateMentionAtCaret);
+  textarea.addEventListener("keyup", ev => {
+    if (["ArrowDown", "ArrowUp", "Enter", "Escape", "Tab"].includes(ev.key)) return;
+    evaluateMentionAtCaret();
+  });
+  textarea.addEventListener("keydown", ev => {
+    if (dropdown.hidden || !activeMention) return;
+    if (ev.key === "Escape") {
+      ev.preventDefault();
+      ev.stopPropagation();
+      close();
+      return;
+    }
+    if (suggestions.length === 0) return;
+
+    if (ev.key === "ArrowDown") {
+      ev.preventDefault();
+      activeIndex = (activeIndex + 1) % suggestions.length;
+      renderDropdown(false);
+    } else if (ev.key === "ArrowUp") {
+      ev.preventDefault();
+      activeIndex = (activeIndex - 1 + suggestions.length) % suggestions.length;
+      renderDropdown(false);
+    } else if (ev.key === "Enter" || ev.key === "Tab") {
+      ev.preventDefault();
+      insertSelectedUser(suggestions[activeIndex] || suggestions[0]);
+    }
+  });
+  textarea.addEventListener("blur", () => {
+    setTimeout(() => {
+      if (document.activeElement !== textarea) close();
+    }, 150);
+  });
+
+  const controller = { close };
+  mentionControllers.push(controller);
+  return controller;
+}
+
+attachMentionAutocomplete($("commentInput"), $("commentMentionDropdown"));
+attachMentionAutocomplete($("caption"), $("captionMentionDropdown"));
 async function findUserByUsername(username) {
   const data = await fetchProfileByUsername(username);
   if (!data) return null;
@@ -1949,6 +2360,9 @@ document.addEventListener("click", event => {
 $("userPreviewViewPostsBtn")?.addEventListener("click", () => {
   const targetUsername = previewedProfileUsername;
   closeModal("userPreviewModal");
+  closeModal("commentModal");
+  closeModal("connectionsModal");
+  closeModal("notificationModal");
   if (!targetUsername) return;
 
   if (activeProfileTab !== "my") switchProfileTab("my");

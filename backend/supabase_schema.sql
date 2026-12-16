@@ -56,6 +56,7 @@ create index if not exists post_likes_post_id_idx on public.post_likes (post_id)
 create table if not exists public.post_comments (
   id uuid primary key default gen_random_uuid(),
   post_id uuid not null references public.posts(id) on delete cascade,
+  parent_comment_id uuid references public.post_comments(id) on delete cascade,
   user_id uuid not null references public.profiles(id) on delete cascade,
   username text not null,
   photo_url text not null default '',
@@ -66,7 +67,11 @@ create table if not exists public.post_comments (
   constraint post_comments_text_length check (char_length(trim(text)) between 1 and 500)
 );
 
+alter table public.post_comments
+  add column if not exists parent_comment_id uuid references public.post_comments(id) on delete cascade;
+
 create index if not exists post_comments_post_id_idx on public.post_comments (post_id, created_at asc);
+create index if not exists post_comments_parent_id_idx on public.post_comments (parent_comment_id);
 
 -- 5. TABEL BOOKMARK (TERSIMPAN)
 create table if not exists public.bookmarks (

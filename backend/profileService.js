@@ -73,10 +73,11 @@ export async function fetchProfileByUsername(username) {
   const cleanUsername = (username || "").replace(/^@/, "").trim();
   if (!cleanUsername) return null;
 
+  const escapedLike = cleanUsername.replace(/[\\%_]/g, "\\$&");
   const { data, error } = await supabase
     .from("profiles")
     .select("*")
-    .ilike("username", cleanUsername)
+    .ilike("username", escapedLike)
     .limit(1)
     .maybeSingle();
 
@@ -95,6 +96,43 @@ export async function fetchProfilesByIds(uids) {
     .in("id", uids);
   if (error) throw error;
   return data || [];
+}
+
+/**
+ * Mencari pengguna untuk rekomendasi autocomplete @mention.
+ */
+export async function searchProfilesForMention(currentUserId, keyword = "", limit = 8) {
+  if (!supabase) return [];
+  const clean = (keyword || "").replace(/^@/, "").replace(/[,()%\\_*]/g, "").trim();
+
+  let query = supabase
+    .from("profiles")
+    .select("*")
+    .order("username", { ascending: true })
+    .limit(Math.max(limit * 2, 16));
+
+  if (currentUserId) {
+    query = query.neq("id", currentUserId);
+  }
+  if (clean) {
+    query = query.ilike("username", `%${clean}%`);
+  }
+
+  const { data, error } = await query;
+  if (error) throw error;
+
+  const lower = clean.toLowerCase();
+  const activeUsers = (data || []).filter(p => !p.is_banned);
+  activeUsers.sort((a, b) => {
+    if (lower) {
+      const aStarts = (a.username || "").toLowerCase().startsWith(lower) ? 0 : 1;
+      const bStarts = (b.username || "").toLowerCase().startsWith(lower) ? 0 : 1;
+      if (aStarts !== bStarts) return aStarts - bStarts;
+    }
+    return (a.username || "").localeCompare(b.username || "");
+  });
+
+  return activeUsers.slice(0, limit);
 }
 
 /**
@@ -118,6 +156,43 @@ export async function discoverProfiles(currentUserId, keyword = "", limit = 50) 
 
   if (error) throw error;
   return data || [];
+}
+
+/**
+ * Mencari pengguna untuk rekomendasi autocomplete @mention.
+ */
+export async function searchProfilesForMention(currentUserId, keyword = "", limit = 8) {
+  if (!supabase) return [];
+  const clean = (keyword || "").replace(/^@/, "").replace(/[,()%\\_*]/g, "").trim();
+
+  let query = supabase
+    .from("profiles")
+    .select("*")
+    .order("username", { ascending: true })
+    .limit(Math.max(limit * 2, 16));
+
+  if (currentUserId) {
+    query = query.neq("id", currentUserId);
+  }
+  if (clean) {
+    query = query.ilike("username", `%${clean}%`);
+  }
+
+  const { data, error } = await query;
+  if (error) throw error;
+
+  const lower = clean.toLowerCase();
+  const activeUsers = (data || []).filter(p => !p.is_banned);
+  activeUsers.sort((a, b) => {
+    if (lower) {
+      const aStarts = (a.username || "").toLowerCase().startsWith(lower) ? 0 : 1;
+      const bStarts = (b.username || "").toLowerCase().startsWith(lower) ? 0 : 1;
+      if (aStarts !== bStarts) return aStarts - bStarts;
+    }
+    return (a.username || "").localeCompare(b.username || "");
+  });
+
+  return activeUsers.slice(0, limit);
 }
 
 /**
@@ -152,6 +227,43 @@ export async function fetchFollowSets(userId) {
     .or(`follower_id.eq.${userId},following_id.eq.${userId}`);
   if (error) throw error;
   return data || [];
+}
+
+/**
+ * Mencari pengguna untuk rekomendasi autocomplete @mention.
+ */
+export async function searchProfilesForMention(currentUserId, keyword = "", limit = 8) {
+  if (!supabase) return [];
+  const clean = (keyword || "").replace(/^@/, "").replace(/[,()%\\_*]/g, "").trim();
+
+  let query = supabase
+    .from("profiles")
+    .select("*")
+    .order("username", { ascending: true })
+    .limit(Math.max(limit * 2, 16));
+
+  if (currentUserId) {
+    query = query.neq("id", currentUserId);
+  }
+  if (clean) {
+    query = query.ilike("username", `%${clean}%`);
+  }
+
+  const { data, error } = await query;
+  if (error) throw error;
+
+  const lower = clean.toLowerCase();
+  const activeUsers = (data || []).filter(p => !p.is_banned);
+  activeUsers.sort((a, b) => {
+    if (lower) {
+      const aStarts = (a.username || "").toLowerCase().startsWith(lower) ? 0 : 1;
+      const bStarts = (b.username || "").toLowerCase().startsWith(lower) ? 0 : 1;
+      if (aStarts !== bStarts) return aStarts - bStarts;
+    }
+    return (a.username || "").localeCompare(b.username || "");
+  });
+
+  return activeUsers.slice(0, limit);
 }
 
 /**

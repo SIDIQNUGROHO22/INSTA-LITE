@@ -117,20 +117,40 @@ export async function fetchPostCommentsCount(postId) {
   return count || 0;
 }
 
-export async function createPostComment({ postId, userId, username, photoUrl, text }) {
+export async function createPostComment({
+  postId,
+  userId,
+  username,
+  photoUrl,
+  text,
+  parentCommentId = null
+}) {
   if (!supabase) throw new Error("Konfigurasi Supabase belum siap.");
+  const payload = {
+    post_id: postId,
+    user_id: userId,
+    username,
+    photo_url: photoUrl || "",
+    text
+  };
+  if (parentCommentId) {
+    payload.parent_comment_id = parentCommentId;
+  }
+
   const { data, error } = await supabase
     .from("post_comments")
-    .insert({
-      post_id: postId,
-      user_id: userId,
-      username,
-      photo_url: photoUrl || "",
-      text
-    })
+    .insert(payload)
     .select("*")
     .single();
-  if (error) throw error;
+  if (error) {
+    const msg = String(error.message || "");
+    if (parentCommentId && /parent_comment_id|PGRST204/i.test(`${error.code || ""} ${msg}`)) {
+      throw new Error(
+        "Kolom balasan komentar (parent_comment_id) belum ada di Supabase. Jalankan backend/comments_reply_migration.sql di Supabase SQL Editor."
+      );
+    }
+    throw error;
+  }
   return data;
 }
 
