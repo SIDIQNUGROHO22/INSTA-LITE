@@ -3040,23 +3040,27 @@ input:focus + .input-svg,
     align-items: start;
   }
 
+  .app-sidebar {
+    grid-column: 1;
+    position: sticky;
+    top: 58px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: calc(100vh - 70px);
+    max-height: calc(100dvh - 70px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding: 2px 1px;
+  }
+
+  .app-sidebar > .card,
   .app-section > .card {
     margin-bottom: 0;
   }
 
-  .profile-card {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .create-post-card {
-    grid-column: 1;
-    grid-row: 2;
-  }
-
   .feed-section {
     grid-column: 2;
-    grid-row: 1 / span 3;
     min-width: 0;
   }
 
