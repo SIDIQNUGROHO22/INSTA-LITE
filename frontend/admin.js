@@ -516,6 +516,10 @@ $("adminLoginForm")?.addEventListener("submit", async event => {
 
   try {
     const data = await signInUser({ email, password });
+    try {
+      sessionStorage.removeItem("instalite_pending_recovery");
+      localStorage.removeItem("instalite_pending_recovery");
+    } catch (_) {}
     if (data?.user) {
       await handleAdminSession(data.user);
     }
@@ -562,8 +566,25 @@ $("adminCommentSearch")?.addEventListener("input", renderAdminComments);
 $("adminUserSearch")?.addEventListener("input", renderAdminUsers);
 $("adminUserStatusFilter")?.addEventListener("change", renderAdminUsers);
 
+function isPendingPasswordRecovery() {
+  if (/type=recovery/i.test(window.location.href || "")) return true;
+  try {
+    return (
+      sessionStorage.getItem("instalite_pending_recovery") === "1" ||
+      localStorage.getItem("instalite_pending_recovery") === "1"
+    );
+  } catch (_) {
+    return false;
+  }
+}
+
 subscribeAuthState((event, session) => {
   if (event === "SIGNED_OUT" || !session?.user) {
+    currentAdminUser = null;
+    showAdminView("login");
+    return;
+  }
+  if (event === "PASSWORD_RECOVERY" || isPendingPasswordRecovery()) {
     currentAdminUser = null;
     showAdminView("login");
     return;

@@ -85,7 +85,49 @@ let isUpdatingProfile = false;
 let isDeletingAccount = false;
 let isSendingResetEmail = false;
 let isUpdatingPassword = false;
-let isPasswordRecoveryMode = /type=recovery/i.test(window.location.hash || "");
+const RECOVERY_STORAGE_KEY = "instalite_pending_recovery";
+function hasUrlRecoveryParams() {
+  return /type=recovery/i.test(window.location.href || "");
+}
+let isSigningOutRecovery = false;
+let isPasswordRecoveryMode = hasUrlRecoveryParams();
+if (isPasswordRecoveryMode) {
+  try {
+    sessionStorage.setItem(RECOVERY_STORAGE_KEY, "1");
+    localStorage.setItem(RECOVERY_STORAGE_KEY, "1");
+  } catch (_) {}
+}
+
+function setRecoveryPending(pending) {
+  isPasswordRecoveryMode = Boolean(pending);
+  try {
+    if (pending) {
+      sessionStorage.setItem(RECOVERY_STORAGE_KEY, "1");
+      localStorage.setItem(RECOVERY_STORAGE_KEY, "1");
+    } else {
+      sessionStorage.removeItem(RECOVERY_STORAGE_KEY);
+      localStorage.removeItem(RECOVERY_STORAGE_KEY);
+    }
+  } catch (_) {}
+}
+
+function isRecoveryPending() {
+  if (isPasswordRecoveryMode || hasUrlRecoveryParams()) return true;
+  try {
+    return (
+      sessionStorage.getItem(RECOVERY_STORAGE_KEY) === "1" ||
+      localStorage.getItem(RECOVERY_STORAGE_KEY) === "1"
+    );
+  } catch (_) {
+    return false;
+  }
+}
+
+function clearRecoveryUrlParams() {
+  if (window.history?.replaceState && /type=recovery|access_token=|code=|refresh_token=/i.test(window.location.href || "")) {
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+}
 let realtimeChannel = null;
 let postToDeleteId = null;
 let selectedMediaObjectUrl = null;
@@ -152,7 +194,13 @@ initModalDismissHandlers(modal => {
   }
   if (modal.id === "resetPasswordModal") {
     resetPasswordFormFields();
-    isPasswordRecoveryMode = false;
+    if (isRecoveryPending()) {
+      setRecoveryPending(false);
+      clearRecoveryUrlParams();
+      resetAppToLoggedOut();
+      signOutUser().catch(() => {});
+      showToast("Reset kata sandi dibatalkan. Silakan masuk menggunakan kata sandi Anda.", "info");
+    }
   }
   if (modal.id === "commentModal") {
     activeCommentPost = null;
@@ -358,14 +406,15 @@ $("forgotOtpForm")?.addEventListener("submit", async event => {
   isVerifyingOtp = true;
   if (submitBtn) submitBtn.disabled = true;
   if (spinner) spinner.hidden = false;
+  setRecoveryPending(true);
 
   try {
     await verifyPasswordResetOtp(email, token);
-    isPasswordRecoveryMode = true;
     closeModal("forgotPasswordModal");
     showToast("Kode OTP valid! Silakan buat kata sandi baru.", "success");
     setTimeout(() => openResetPasswordModal(), 250);
   } catch (error) {
+    setRecoveryPending(false);
     console.error("Verify OTP error:", error);
     showToast(getAuthErrorMessage(error), "error");
   } finally {
@@ -404,23 +453,29 @@ $("resetPasswordForm")?.addEventListener("submit", async event => {
 
   try {
     const data = await updateUserPassword(newPassword);
+    const savedEmail = data?.user?.email || currentUser?.email || "";
 
-    isPasswordRecoveryMode = false;
-    if (window.history?.replaceState && /type=recovery|access_token=|code=/i.test(window.location.href)) {
-      window.history.replaceState({}, document.title, window.location.pathname);
-    }
-
+    isSigningOutRecovery = true;
+    setRecoveryPending(false);
+    clearRecoveryUrlParams();
     closeModal("resetPasswordModal");
-    showToast("Kata sandi baru berhasil disimpan!", "success");
 
-    const user = data?.user || currentUser;
-    if (user && activeSessionUserId !== user.id) {
-      await handleSignedInSession(user);
+    await signOutUser().catch(() => {});
+    isSigningOutRecovery = false;
+    resetAppToLoggedOut();
+    setAuthMode(false);
+
+    if (savedEmail && $("email")) $("email").value = savedEmail;
+    if ($("password")) {
+      $("password").value = "";
+      $("password").focus();
     }
+    showToast("Kata sandi baru berhasil disimpan! Silakan masuk dengan kata sandi baru Anda.", "success");
   } catch (error) {
     console.error("Reset password error:", error);
     showToast(getAuthErrorMessage(error), "error");
   } finally {
+    isSigningOutRecovery = false;
     isUpdatingPassword = false;
     if (submitBtn) submitBtn.disabled = false;
     if (spinner) spinner.hidden = true;
@@ -478,11 +533,13 @@ $("authForm")?.addEventListener("submit", async event => {
       }
 
       isRegistering = false;
+      setRecoveryPending(false);
       await handleSignedInSession(data.user, regUsername);
       setAuthMode(false);
       showToast("Selamat datang di InstaLite! Akun Anda berhasil dibuat.", "success");
     } else {
       const data = await signInUser({ email, password });
+      setRecoveryPending(false);
       if (data?.user) {
         await handleSignedInSession(data.user);
       }
@@ -568,7 +625,7 @@ function updateProfileUI(profile) {
 }
 
 async function handleSignedInSession(user, preferredUsername = "") {
-  if (!user || isRegistering) return;
+  if (!user || isRegistering || isRecoveryPending() || isSigningOutRecovery) return;
   if (activeSessionUserId === user.id && currentProfile) return;
 
   activeSessionUserId = user.id;
@@ -623,26 +680,32 @@ async function handleSignedInSession(user, preferredUsername = "") {
 
 subscribeAuthState((event, session) => {
   if (event === "SIGNED_OUT" || !session?.user) {
-    isPasswordRecoveryMode = false;
+    setRecoveryPending(false);
     resetAppToLoggedOut();
     return;
   }
 
   if (event === "PASSWORD_RECOVERY") {
-    isPasswordRecoveryMode = true;
-    if (!isRegistering) {
-      handleSignedInSession(session.user);
-    }
+    setRecoveryPending(true);
+    resetAppToLoggedOut();
     openResetPasswordModal();
+    return;
+  }
+
+  if (isRecoveryPending() || isSigningOutRecovery) {
+    if (!isSigningOutRecovery) {
+      setRecoveryPending(true);
+      resetAppToLoggedOut();
+      if (event === "INITIAL_SESSION" || event === "SIGNED_IN") {
+        openResetPasswordModal();
+      }
+    }
     return;
   }
 
   if (event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
     if (!isRegistering) {
       handleSignedInSession(session.user);
-    }
-    if (isPasswordRecoveryMode && event === "INITIAL_SESSION") {
-      openResetPasswordModal();
     }
   }
 });
