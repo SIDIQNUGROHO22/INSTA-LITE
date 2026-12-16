@@ -3,7 +3,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 // ============================================================================
 // KONFIGURASI SUPABASE (GRATIS TANPA KARTU KREDIT)
 // 1. Buat project gratis di https://supabase.com
-// 2. Jalankan file supabase_schema.sql di menu SQL Editor -> Run
+// 2. Jalankan file backend/supabase_schema.sql di menu SQL Editor -> Run
 // 3. Buka Project Settings -> API, lalu tempel Project URL dan anon/publishable key di bawah:
 // ============================================================================
 export const SUPABASE_CONFIG = {

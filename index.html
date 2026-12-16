@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="frontend/style.css?v=8">
 </head>
 <body>
   <!-- Container Notifikasi Toast (Paling Atas Layar) -->
@@ -78,10 +78,10 @@
   <!-- Konten Utama -->
   <main class="container">
 
-    <!-- Banner Setup Supabase (Tampil jika supabase.js belum diisi) -->
+    <!-- Banner Setup Supabase (Tampil jika backend/supabaseClient.js belum diisi) -->
     <div id="supabaseConfigBanner" class="config-banner" hidden>
       <div class="config-banner-text">
-        <strong>Supabase belum dikonfigurasi:</strong> Buat project gratis di <code>supabase.com</code>, jalankan <code>supabase_schema.sql</code>, lalu isi <code>url</code> &amp; <code>anonKey</code> di <code>supabase.js</code>.
+        <strong>Supabase belum dikonfigurasi:</strong> Buat project gratis di <code>supabase.com</code>, jalankan <code>backend/supabase_schema.sql</code>, lalu isi <code>url</code> &amp; <code>anonKey</code> di <code>backend/supabaseClient.js</code>.
       </div>
       <button id="openSupabaseGuideBannerBtn" class="btn-secondary btn-sm" type="button">Lihat Panduan Setup</button>
     </div>
@@ -618,8 +618,8 @@
         <p>InstaLite memakai <strong>Supabase</strong> (gratis tanpa kartu kredit) untuk Auth, Database PostgreSQL Realtime, dan Storage foto &amp; video (1 GB):</p>
         <ol class="guide-steps">
           <li>Buat project gratis di <a href="https://supabase.com" target="_blank" rel="noopener">supabase.com</a>.</li>
-          <li>Buka menu <strong>SQL Editor</strong>, salin seluruh isi file <code>supabase_schema.sql</code> dari repo ini, lalu klik <strong>Run</strong> (otomatis membuat tabel, RLS, trigger profil, dan bucket <code>instalite-media</code>).</li>
-          <li>Buka <strong>Project Settings &gt; API</strong>, lalu tempel <strong>Project URL</strong> dan <strong>anon / publishable key</strong> ke file <code>supabase.js</code>:
+          <li>Buka menu <strong>SQL Editor</strong>, salin seluruh isi file <code>backend/supabase_schema.sql</code> dari repo ini, lalu klik <strong>Run</strong> (otomatis membuat tabel, RLS, trigger profil, dan bucket <code>instalite-media</code>).</li>
+          <li>Buka <strong>Project Settings &gt; API</strong>, lalu tempel <strong>Project URL</strong> dan <strong>anon / publishable key</strong> ke file <code>backend/supabaseClient.js</code>:
             <pre class="code-preview"><code>export const SUPABASE_CONFIG = {
   url: "https://project-anda.supabase.co",
   anonKey: "anon_key_anda",
@@ -627,7 +627,7 @@
 };</code></pre>
           </li>
         </ol>
-        <p class="hint"><strong>Backup yang Disarankan:</strong> File versi Firebase sebelumnya tersimpan utuh di folder <code>backup/firebase_cloudinary_backup/</code>. Untuk cadangan media tambahan jika kuota 1 GB Supabase penuh, Anda juga dapat mengisi <code>CLOUDINARY_BACKUP_CONFIG</code> di <code>supabase.js</code>.</p>
+        <p class="hint"><strong>Backup yang Disarankan:</strong> File versi Firebase sebelumnya tersimpan utuh di folder <code>backup/firebase_cloudinary_backup/</code>. Untuk cadangan media tambahan jika kuota 1 GB Supabase penuh, Anda juga dapat mengisi <code>CLOUDINARY_BACKUP_CONFIG</code> di <code>backend/supabaseClient.js</code>.</p>
       </div>
       <div class="modal-footer">
         <button id="dismissSupabaseGuideBtn" class="modal-close-btn-bottom btn-primary" type="button" data-close-modal="supabaseGuideModal">Mengerti</button>
@@ -888,7 +888,7 @@
     </div>
   </footer>
 
-  <!-- Script Modul Utama -->
-  <script type="module" src="app.js?v=6"></script>
+  <!-- Script Modul Utama (Frontend Entry) -->
+  <script type="module" src="frontend/app.js?v=7"></script>
 </body>
 </html>

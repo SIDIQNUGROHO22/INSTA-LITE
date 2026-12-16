@@ -14,7 +14,7 @@ Aplikasi web media sosial ringan (Instagram Lite) berbasis **HTML, CSS, Vanilla 
   - Edit `username` (tersinkron otomatis ke postingan & komentar melalui trigger PostgreSQL), edit bio, unggah/hapus foto profil, serta hapus akun permanen dengan verifikasi kata sandi.
 - **Upload Foto & Video (Gratis via Supabase Storage + Backup Rekomendasi)**
   - **Utama — Supabase Storage (`1 GB` gratis, tanpa kartu kredit):** Mendukung upload foto (`JPG/JPEG/PNG/WebP` maks 10 MB — otomatis dikompresi ringan agar hemat kuota Storage) dan video (`MP4/MOV/WebM` maks 50 MB).
-  - **Backup Media Opsional (Cloudinary):** Jika kuota 1 GB Supabase Storage penuh, tersedia slot cadangan `CLOUDINARY_BACKUP_CONFIG` di `supabase.js` sebagai fallback otomatis.
+  - **Backup Media Opsional (Cloudinary):** Jika kuota 1 GB Supabase Storage penuh, tersedia slot cadangan `CLOUDINARY_BACKUP_CONFIG` di `backend/supabaseClient.js` sebagai fallback otomatis.
 - **Feed & Interaksi Sosial Real-time**
   - Feed publik real-time (`postgres_changes` via Supabase Realtime) dengan pencarian username/caption serta pengurutan (*Terbaru*, *Terlama*, *Username A–Z*, *Username Z–A*, *Paling Disukai*, *Paling Banyak Komentar*).
   - **Filter Ruang Lingkup Feed:** Beralih antara **Semua**, **Mengikuti**, dan **Mutualan**.
@@ -41,13 +41,22 @@ Akun berikut tersedia untuk mengetes fitur masuk, posting, **+ Ikuti**, **Mutual
 
 ---
 
-## Struktur File & Backup
+## Struktur File & Pemisahan Frontend / Backend
 
-- `index.html` — Antarmuka aplikasi, dashboard profil, form posting, feed, dan modal dialog.
-- `style.css` — Styling modern dan responsif (*Liquid Glass*).
-- `app.js` — Logika aplikasi (Auth, Storage, Realtime feed, Like, Komentar, Mention, Notifikasi, Bookmark, Hide, Follow & Mutualan).
-- `supabase.js` — Konfigurasi client Supabase (`SUPABASE_CONFIG`) dan cadangan media opsional (`CLOUDINARY_BACKUP_CONFIG`).
-- `supabase_schema.sql` — Script SQL lengkap untuk membuat tabel, Row Level Security (RLS), trigger profil, RPC hapus akun/cek username, bucket Storage `instalite-media`, dan Realtime publication.
+- `index.html` — Entry point aplikasi di root (agar kompatibel dengan GitHub Pages), memuat layout dashboard, form autentikasi & lupa kata sandi, feed, dan modal dialog.
+- `frontend/` — **Seluruh kode tampilan & interaksi pengguna (UI)**:
+  - `frontend/style.css` — Styling modern dan responsif (*Liquid Glass*).
+  - `frontend/ui.js` — Helper DOM, toast notification, kontrol modal, format tanggal, avatar, mention parser, dan toggle visibilitas kata sandi.
+  - `frontend/app.js` — Controller frontend (state UI, render feed/profil/komentar/notifikasi/koneksi, dan event listener form).
+- `backend/` — **Seluruh logika data, Supabase, Auth, Storage, & Realtime**:
+  - `backend/supabaseClient.js` — Konfigurasi client Supabase (`SUPABASE_CONFIG`) dan cadangan media opsional (`CLOUDINARY_BACKUP_CONFIG`).
+  - `backend/authService.js` — Layanan autentikasi (masuk, daftar, lupa/reset kata sandi, cek username, hapus akun).
+  - `backend/profileService.js` — Layanan profil pengguna, statistik, dan follow/mutualan.
+  - `backend/postService.js` — Layanan feed, postingan, like, komentar, bookmark, dan hide post.
+  - `backend/notificationService.js` — Layanan notifikasi dan mention `@username`.
+  - `backend/storageService.js` — Validasi file, kompresi foto, upload Supabase Storage / fallback Cloudinary, dan pembersihan file.
+  - `backend/realtimeService.js` — Subscription Supabase Realtime (`postgres_changes`).
+  - `backend/supabase_schema.sql` — Script SQL lengkap untuk membuat tabel, Row Level Security (RLS), trigger profil, RPC hapus akun/cek username, bucket Storage `instalite-media`, dan Realtime publication.
 - `backup/firebase_cloudinary_backup/` — **Backup penuh versi Firebase + Cloudinary + Mutualan sebelumnya** (berisi `app.js`, `firebase.js`, `firestore.rules`, `index.html`, `style.css`, `README.md`) bila sewaktu-waktu ingin kembali ke Firebase.
 
 ---
@@ -55,9 +64,9 @@ Akun berikut tersedia untuk mengetes fitur masuk, posting, **+ Ikuti**, **Mutual
 ## Cara Setup Supabase (Gratis, ~2 Menit)
 
 1. Daftar / buat project gratis di **https://supabase.com** (tanpa kartu kredit).
-2. Buka menu **SQL Editor** di dashboard Supabase Anda, salin seluruh isi file **`supabase_schema.sql`**, lalu klik **Run**.
+2. Buka menu **SQL Editor** di dashboard Supabase Anda, salin seluruh isi file **`backend/supabase_schema.sql`**, lalu klik **Run**.
    *(Script ini otomatis membuat 8 tabel, mengaktifkan RLS, membuat trigger profil otomatis, fungsi `is_username_available` & `delete_user_self`, bucket public `instalite-media`, serta Realtime).*
-3. Buka **Project Settings → API**, salin **Project URL** dan **anon / publishable key**, lalu isi ke **`supabase.js`**:
+3. Buka **Project Settings → API**, salin **Project URL** dan **anon / publishable key**, lalu isi ke **`backend/supabaseClient.js`**:
    ```js
    export const SUPABASE_CONFIG = {
      url: "https://project-anda.supabase.co",
@@ -66,7 +75,7 @@ Akun berikut tersedia untuk mengetes fitur masuk, posting, **+ Ikuti**, **Mutual
    };
    ```
 4. *(Opsional untuk testing langsung tanpa verifikasi email)*: Di dashboard Supabase buka **Authentication → Providers → Email** lalu matikan **Confirm email** agar akun baru langsung bisa login.
-5. Commit dan push perubahan `supabase.js` ke branch `main`.
+5. Commit dan push perubahan `backend/supabaseClient.js` ke branch `main`.
 
 > **Catatan Paket Gratis Supabase:** Project gratis Supabase akan otomatis *pause* jika tidak ada aktivitas selama ±7 hari; cukup klik **Resume** di dashboard Supabase untuk mengaktifkannya kembali.
 
@@ -74,7 +83,7 @@ Akun berikut tersedia untuk mengetes fitur masuk, posting, **+ Ikuti**, **Mutual
 
 ## Backup Media Tambahan yang Disarankan (Opsional)
 
-Untuk cadangan media jika kapasitas 1 GB Supabase Storage mulai penuh, Anda dapat mengisi `CLOUDINARY_BACKUP_CONFIG` di `supabase.js` menggunakan akun gratis **Cloudinary** (25 GB/bulan, Preset *Unsigned*). Sistem akan otomatis memakai Cloudinary bila upload ke Supabase Storage gagal.
+Untuk cadangan media jika kapasitas 1 GB Supabase Storage mulai penuh, Anda dapat mengisi `CLOUDINARY_BACKUP_CONFIG` di `backend/supabaseClient.js` menggunakan akun gratis **Cloudinary** (25 GB/bulan, Preset *Unsigned*). Sistem akan otomatis memakai Cloudinary bila upload ke Supabase Storage gagal.
 
 ---
 

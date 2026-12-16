@@ -1,15 +1,79 @@
+import { hasSupabaseConfig } from "../backend/supabaseClient.js";
 import {
-  supabase,
-  SUPABASE_CONFIG,
-  CLOUDINARY_BACKUP_CONFIG,
-  hasSupabaseConfig,
-  hasCloudinaryBackupConfig
-} from "./supabase.js";
+  getAuthErrorMessage,
+  checkUsernameAvailable,
+  signUpUser,
+  signInUser,
+  signOutUser,
+  sendPasswordResetEmail,
+  updateUserPassword,
+  subscribeAuthState,
+  deleteUserAccountWithCleanup
+} from "../backend/authService.js";
+import {
+  validateMediaFile,
+  validateProfilePhotoFile,
+  uploadMediaAsset,
+  deleteStoragePaths
+} from "../backend/storageService.js";
+import {
+  ensureProfileForUser,
+  updateUserProfile,
+  fetchProfileById,
+  fetchProfileByUsername,
+  fetchProfilesByIds,
+  discoverProfiles,
+  fetchUserProfileStats,
+  fetchFollowSets,
+  followUser,
+  unfollowUser,
+  fetchFollowerCount
+} from "../backend/profileService.js";
+import {
+  loadFeedAndInteractionsData,
+  createPostRecord,
+  deletePostRecord,
+  fetchPostLikes,
+  likePost,
+  unlikePost,
+  fetchPostComments,
+  fetchPostCommentsCount,
+  createPostComment,
+  deletePostComment,
+  addBookmark,
+  removeBookmark,
+  hidePost,
+  unhidePost
+} from "../backend/postService.js";
+import {
+  fetchUserNotifications,
+  createNotification,
+  markNotificationRead,
+  markAllNotificationsRead,
+  sendMentionNotifications
+} from "../backend/notificationService.js";
+import {
+  subscribeUserRealtime,
+  unsubscribeRealtime
+} from "../backend/realtimeService.js";
+import {
+  $,
+  safeText,
+  formatFileSize,
+  getPostTimestamp,
+  formatDate,
+  isSafeMediaUrl,
+  renderAvatarElement,
+  parseMentionsToHtml,
+  showToast,
+  openModal,
+  closeModal,
+  initModalDismissHandlers,
+  bindPasswordVisibilityToggle,
+  resetPasswordFieldState
+} from "./ui.js";
 
-// Helper pemilih elemen DOM
-const $ = id => document.getElementById(id);
-
-// State Aplikasi
+// State Aplikasi Frontend
 let currentUser = null;
 let currentProfile = null;
 let activeSessionUserId = null;
@@ -56,139 +120,15 @@ let connectionsRenderSeq = 0;
 let previewedProfileUid = "";
 let previewedProfileUsername = "";
 
-// Batasan format foto profil
-const ALLOWED_PROFILE_PHOTO = {
-  extensions: [".jpg", ".jpeg", ".png", ".webp"],
-  mimeTypes: ["image/jpeg", "image/jpg", "image/png", "image/webp"],
-  maxSize: 5 * 1024 * 1024,
-  label: "JPG/JPEG/PNG/WebP (maksimal 5 MB)"
-};
-
-// Batasan format dan ukuran file media postingan
-const ALLOWED_MEDIA = {
-  images: {
-    extensions: [".jpg", ".jpeg", ".png", ".webp"],
-    mimeTypes: ["image/jpeg", "image/jpg", "image/png", "image/webp"],
-    maxSize: 10 * 1024 * 1024,
-    label: "JPG/JPEG/PNG/WebP (maksimal 10 MB)"
-  },
-  videos: {
-    extensions: [".mp4", ".mov", ".webm"],
-    mimeTypes: ["video/mp4", "video/quicktime", "video/webm"],
-    maxSize: 50 * 1024 * 1024,
-    label: "MP4/MOV/WebM (maksimal 50 MB)"
-  }
-};
-
 /* ==========================================================================
-   1. KOMPONEN TOAST NOTIFICATION MODERN (TOP CENTER)
+   1. INISIALISASI MODAL DISMISS & SETUP BANNER
    ========================================================================== */
-function showToast(message, type = "info", customTitle = "") {
-  const container = $("toastContainer");
-  if (!container) return;
-
-  const defaultTitles = {
-    success: "Berhasil",
-    error: "Terjadi Kesalahan",
-    warning: "Perhatian",
-    info: "Informasi"
-  };
-
-  const icons = {
-    success: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`,
-    error: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>`,
-    warning: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>`,
-    info: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>`
-  };
-
-  const toast = document.createElement("div");
-  toast.className = `toast toast-${type}`;
-
-  const iconEl = document.createElement("div");
-  iconEl.className = "toast-icon";
-  iconEl.innerHTML = icons[type] || icons.info;
-
-  const bodyEl = document.createElement("div");
-  bodyEl.className = "toast-body";
-
-  const titleEl = document.createElement("div");
-  titleEl.className = "toast-title";
-  titleEl.textContent = customTitle || defaultTitles[type] || "Informasi";
-
-  const msgEl = document.createElement("div");
-  msgEl.className = "toast-msg";
-  msgEl.textContent = message;
-
-  bodyEl.append(titleEl, msgEl);
-
-  const closeBtn = document.createElement("button");
-  closeBtn.className = "toast-close";
-  closeBtn.type = "button";
-  closeBtn.innerHTML = "&times;";
-  closeBtn.setAttribute("aria-label", "Tutup Notifikasi");
-
-  toast.append(iconEl, bodyEl, closeBtn);
-  container.append(toast);
-
-  const srStatus = $("status");
-  if (srStatus) srStatus.textContent = message;
-
-  let dismissed = false;
-  const dismiss = () => {
-    if (dismissed) return;
-    dismissed = true;
-    toast.classList.add("is-removing");
-    setTimeout(() => toast.remove(), 220);
-  };
-
-  closeBtn.addEventListener("click", dismiss);
-  setTimeout(dismiss, 4500);
+function resetPasswordFormFields() {
+  resetPasswordFieldState("newResetPassword", "toggleNewResetPasswordBtn");
+  resetPasswordFieldState("confirmResetPassword", "toggleConfirmResetPasswordBtn");
 }
 
-/* ==========================================================================
-   2. KONTROL MODAL DIALOG MODERN (SMOOTH & RELIABLE DISMISS)
-   ========================================================================== */
-const MODAL_ANIMATION_DURATION = 220;
-
-function openModal(modalId) {
-  const modal = $(modalId);
-  if (!modal) return;
-
-  if (modal._closeTimer) {
-    clearTimeout(modal._closeTimer);
-    modal._closeTimer = null;
-  }
-
-  modal.classList.remove("is-closing");
-  modal.hidden = false;
-  modal.removeAttribute("hidden");
-  modal.setAttribute("aria-hidden", "false");
-  document.body.style.overflow = "hidden";
-
-  void modal.offsetHeight;
-
-  let rafHandled = false;
-  const activate = () => {
-    if (rafHandled) return;
-    rafHandled = true;
-    modal.classList.add("is-open");
-  };
-
-  if (typeof requestAnimationFrame === "function") {
-    requestAnimationFrame(activate);
-  }
-  setTimeout(activate, 40);
-}
-
-function closeModal(modalOrId) {
-  const modal = typeof modalOrId === "string" ? $(modalOrId) : modalOrId;
-  if (!modal || modal.hidden || modal.classList.contains("is-closing")) return;
-
-  if (modal._closeTimer) {
-    clearTimeout(modal._closeTimer);
-    modal._closeTimer = null;
-  }
-
+initModalDismissHandlers(modal => {
   if (modal.id === "deletePostModal") {
     postToDeleteId = null;
   }
@@ -212,362 +152,8 @@ function closeModal(modalOrId) {
   if (modal.id === "commentModal") {
     activeCommentPost = null;
   }
-
-  modal.classList.remove("is-open");
-  modal.classList.add("is-closing");
-  modal.setAttribute("aria-hidden", "true");
-
-  modal._closeTimer = setTimeout(() => {
-    modal.hidden = true;
-    modal.setAttribute("hidden", "");
-    modal.classList.remove("is-closing");
-    modal._closeTimer = null;
-
-    const stillOpen = document.querySelectorAll(".modal-backdrop.is-open:not([hidden])");
-    if (stillOpen.length === 0) {
-      document.body.style.overflow = "";
-    }
-  }, MODAL_ANIMATION_DURATION);
-}
-
-let modalMouseDownTarget = null;
-document.addEventListener("mousedown", event => {
-  modalMouseDownTarget = event.target;
 });
 
-document.addEventListener("click", event => {
-  const closeTrigger = event.target.closest("[data-close-modal], .modal-close-btn, .modal-close-btn-bottom");
-  if (closeTrigger) {
-    event.preventDefault();
-    const modalId = closeTrigger.getAttribute("data-close-modal");
-    if (modalId) {
-      closeModal(modalId);
-    } else {
-      const parentModal = closeTrigger.closest(".modal-backdrop");
-      if (parentModal) closeModal(parentModal);
-    }
-    return;
-  }
-
-  if (event.target.classList.contains("modal-backdrop") && modalMouseDownTarget === event.target) {
-    closeModal(event.target);
-  }
-});
-
-window.addEventListener("keydown", event => {
-  if (event.key === "Escape" || event.key === "Esc") {
-    const openModals = Array.from(document.querySelectorAll(".modal-backdrop.is-open:not([hidden])"));
-    if (openModals.length > 0) {
-      closeModal(openModals[openModals.length - 1]);
-    }
-  }
-});
-
-/* ==========================================================================
-   3. HELPER TEKS, TANGGAL, MEDIA & VALIDASI
-   ========================================================================== */
-function safeText(value) {
-  return String(value ?? "");
-}
-
-function formatFileSize(bytes) {
-  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
-  return (bytes / (1024 * 1024)).toFixed(1) + " MB";
-}
-
-function getPostTimestamp(post) {
-  if (!post?.created_at) return 0;
-  const parsed = Date.parse(post.created_at);
-  return Number.isNaN(parsed) ? 0 : parsed;
-}
-
-function formatDate(value) {
-  if (!value) return "Baru saja";
-  const ms = typeof value === "string" ? Date.parse(value) : (value instanceof Date ? value.getTime() : 0);
-  if (!ms || Number.isNaN(ms)) return "Baru saja";
-
-  const date = new Date(ms);
-  const diffSec = Math.floor((Date.now() - ms) / 1000);
-
-  if (diffSec < 60) return "Baru saja";
-  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m lalu`;
-  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}j lalu`;
-  if (diffSec < 604800) return `${Math.floor(diffSec / 86400)}h lalu`;
-
-  return date.toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric"
-  });
-}
-
-function getAuthErrorMessage(err) {
-  const msg = safeText(err?.message || err);
-  if (/invalid login credentials/i.test(msg)) return "Email atau kata sandi salah.";
-  if (/email not confirmed/i.test(msg)) return "Email belum dikonfirmasi. Cek kotak masuk Anda (atau matikan Confirm Email di Supabase Auth).";
-  if (/already registered|already exists/i.test(msg)) return "Email ini sudah terdaftar. Silakan masuk.";
-  if (/password should be at least/i.test(msg)) return "Kata sandi minimal 6 karakter.";
-  if (/same password|different from the old password/i.test(msg)) return "Kata sandi baru harus berbeda dari kata sandi sebelumnya.";
-  if (/redirect.*not allowed|invalid redirect/i.test(msg)) return "URL redirect reset kata sandi belum diizinkan di pengaturan Supabase Auth.";
-  if (/invalid email|unable to validate email/i.test(msg)) return "Format alamat email tidak valid.";
-  if (/rate limit|too many requests/i.test(msg)) return "Terlalu banyak percobaan. Coba lagi sebentar.";
-  if (/network|failed to fetch/i.test(msg)) return "Koneksi jaringan bermasalah. Periksa internet Anda.";
-  return msg || "Autentikasi gagal.";
-}
-
-function normalizeMimeType(mime) {
-  return String(mime || "").toLowerCase().split(";")[0].trim();
-}
-
-function isSafeMediaUrl(url) {
-  if (typeof url !== "string") return false;
-  const trimmed = url.trim();
-  if (!trimmed) return false;
-  if (trimmed.startsWith("https://") || trimmed.startsWith("http://")) return true;
-  return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(trimmed);
-}
-
-function isVideoFile(file) {
-  if (!file) return false;
-  const mime = normalizeMimeType(file.type);
-  const name = (file.name || "").toLowerCase();
-  return mime.startsWith("video/") || name.endsWith(".mp4") || name.endsWith(".mov") || name.endsWith(".webm");
-}
-
-function validateMediaFile(file) {
-  const fileName = file.name || "";
-  const lastDot = fileName.lastIndexOf(".");
-  if (lastDot === -1) {
-    return { valid: false, message: "File tidak memiliki ekstensi. Gunakan JPG, PNG, WebP, MP4, MOV, atau WebM." };
-  }
-
-  const ext = fileName.slice(lastDot).toLowerCase();
-  const mime = normalizeMimeType(file.type);
-
-  const isImageExt = ALLOWED_MEDIA.images.extensions.includes(ext);
-  const isVideoExt = ALLOWED_MEDIA.videos.extensions.includes(ext);
-
-  if (!isImageExt && !isVideoExt) {
-    return { valid: false, message: "Format tidak didukung. Gunakan JPG, PNG, WebP, MP4, MOV, atau WebM." };
-  }
-
-  if (isImageExt) {
-    if (mime && !ALLOWED_MEDIA.images.mimeTypes.includes(mime)) {
-      return { valid: false, message: "Tipe file gambar tidak valid. Gunakan file JPG, PNG, atau WebP." };
-    }
-    if (file.size > ALLOWED_MEDIA.images.maxSize) {
-      return { valid: false, message: "Ukuran file foto melebihi batas maksimal 10 MB." };
-    }
-    return { valid: true, mediaType: "image" };
-  }
-
-  if (isVideoExt) {
-    if (mime && !ALLOWED_MEDIA.videos.mimeTypes.includes(mime)) {
-      return { valid: false, message: "Tipe file video tidak valid. Gunakan file video MP4, MOV, atau WebM." };
-    }
-    if (file.size > ALLOWED_MEDIA.videos.maxSize) {
-      return { valid: false, message: "Ukuran file video melebihi batas maksimal 50 MB." };
-    }
-    return { valid: true, mediaType: "video" };
-  }
-
-  return { valid: false, message: "File tidak memenuhi syarat." };
-}
-
-/* ==========================================================================
-   4. UPLOAD MEDIA: SUPABASE STORAGE UTAMA + KOMPRESI FOTO + BACKUP CLOUDINARY
-   ========================================================================== */
-async function compressImageToBlob(file, { maxDimension = 1440, maxBytes = 650 * 1024 } = {}) {
-  const objectUrl = URL.createObjectURL(file);
-  try {
-    const img = await new Promise((resolve, reject) => {
-      const image = new Image();
-      image.onload = () => resolve(image);
-      image.onerror = () => reject(new Error("File gambar rusak atau tidak dapat dibaca browser."));
-      image.src = objectUrl;
-    });
-
-    const srcWidth = img.naturalWidth || img.width;
-    const srcHeight = img.naturalHeight || img.height;
-    if (!srcWidth || !srcHeight) {
-      throw new Error("Dimensi gambar tidak valid.");
-    }
-
-    // Jika ukuran asli sudah ringkas dan dimensinya kecil, gunakan apa adanya
-    if (file.size <= maxBytes && Math.max(srcWidth, srcHeight) <= maxDimension) {
-      return { blob: file, ext: "jpg", contentType: normalizeMimeType(file.type) || "image/jpeg" };
-    }
-
-    const baseRatio = Math.min(1, maxDimension / Math.max(srcWidth, srcHeight));
-    const scaleSteps = [1, 0.8, 0.65];
-    const qualitySteps = [0.86, 0.75, 0.62];
-
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      return { blob: file, ext: "jpg", contentType: normalizeMimeType(file.type) || "image/jpeg" };
-    }
-
-    let lastBlob = null;
-    for (const scale of scaleSteps) {
-      const targetWidth = Math.max(1, Math.round(srcWidth * baseRatio * scale));
-      const targetHeight = Math.max(1, Math.round(srcHeight * baseRatio * scale));
-      canvas.width = targetWidth;
-      canvas.height = targetHeight;
-
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, targetWidth, targetHeight);
-      ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
-
-      for (const quality of qualitySteps) {
-        const blob = await new Promise(res => canvas.toBlob(res, "image/jpeg", quality));
-        if (blob) {
-          lastBlob = blob;
-          if (blob.size <= maxBytes) {
-            return { blob, ext: "jpg", contentType: "image/jpeg" };
-          }
-        }
-      }
-    }
-
-    return {
-      blob: lastBlob || file,
-      ext: lastBlob ? "jpg" : "bin",
-      contentType: lastBlob ? "image/jpeg" : (normalizeMimeType(file.type) || "application/octet-stream")
-    };
-  } finally {
-    URL.revokeObjectURL(objectUrl);
-  }
-}
-
-async function uploadToCloudinaryBackup(file, onProgress) {
-  const cloudName = (CLOUDINARY_BACKUP_CONFIG?.cloudName || "").trim();
-  const uploadPreset = (CLOUDINARY_BACKUP_CONFIG?.uploadPreset || "").trim();
-  if (!cloudName || !uploadPreset) {
-    throw new Error("Backup Cloudinary belum dikonfigurasi.");
-  }
-
-  const resourceType = isVideoFile(file) ? "video" : "image";
-  const url = `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${resourceType}/upload`;
-
-  const formData = new FormData();
-  formData.append("file", file);
-  formData.append("upload_preset", uploadPreset);
-
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", url);
-
-    if (xhr.upload && onProgress) {
-      xhr.upload.onprogress = event => {
-        if (event.lengthComputable) {
-          onProgress(Math.round((event.loaded / event.total) * 100));
-        }
-      };
-    }
-
-    xhr.onload = () => {
-      try {
-        const data = JSON.parse(xhr.responseText);
-        if (xhr.status >= 200 && xhr.status < 300 && data.secure_url) {
-          resolve({
-            url: data.secure_url,
-            path: "",
-            mediaType: resourceType
-          });
-        } else {
-          reject(new Error(data?.error?.message || `HTTP ${xhr.status}`));
-        }
-      } catch {
-        reject(new Error("Gagal membaca respon backup Cloudinary."));
-      }
-    };
-
-    xhr.onerror = () => reject(new Error("Gagal terhubung ke backup Cloudinary."));
-    xhr.send(formData);
-  });
-}
-
-async function uploadMediaAsset(file, { isProfilePhoto = false, onProgress } = {}) {
-  if (!supabase || !currentUser) {
-    throw new Error("Sesi Supabase belum aktif.");
-  }
-
-  const bucket = (SUPABASE_CONFIG?.storageBucket || "instalite-media").trim();
-  const isVideo = isVideoFile(file);
-  let uploadBody = file;
-  let contentType = normalizeMimeType(file.type) || (isVideo ? "video/mp4" : "image/jpeg");
-  const rawExt = (file.name || "").split(".").pop()?.toLowerCase() || (isVideo ? "mp4" : "jpg");
-  let ext = rawExt.replace(/[^a-z0-9]/g, "") || (isVideo ? "mp4" : "jpg");
-
-  onProgress?.(15);
-
-  if (!isVideo) {
-    const compressed = await compressImageToBlob(file, {
-      maxDimension: isProfilePhoto ? 512 : 1440,
-      maxBytes: isProfilePhoto ? 220 * 1024 : 650 * 1024
-    });
-    uploadBody = compressed.blob;
-    contentType = compressed.contentType;
-    if (compressed.ext && compressed.ext !== "bin") ext = compressed.ext;
-  }
-
-  onProgress?.(45);
-
-  const folder = isProfilePhoto ? "avatars" : "posts";
-  const randomTag = Math.random().toString(36).slice(2, 8);
-  const objectPath = `${currentUser.id}/${folder}/${Date.now()}_${randomTag}.${ext}`;
-
-  const { error: uploadError } = await supabase.storage
-    .from(bucket)
-    .upload(objectPath, uploadBody, {
-      contentType,
-      cacheControl: "3600",
-      upsert: false
-    });
-
-  if (uploadError) {
-    // Jika Supabase Storage gagal (misal kuota penuh) dan backup Cloudinary terisi, gunakan Cloudinary
-    if (hasCloudinaryBackupConfig()) {
-      const backupRes = await uploadToCloudinaryBackup(uploadBody instanceof File ? uploadBody : file, onProgress);
-      return backupRes;
-    }
-    throw new Error(
-      uploadError.message.includes("Bucket not found")
-        ? `Bucket "${bucket}" belum dibuat. Jalankan supabase_schema.sql di SQL Editor Supabase.`
-        : uploadError.message
-    );
-  }
-
-  const { data: pubData } = supabase.storage.from(bucket).getPublicUrl(objectPath);
-  onProgress?.(100);
-
-  if (!pubData?.publicUrl) {
-    throw new Error("Gagal mendapatkan URL publik media dari Supabase Storage.");
-  }
-
-  return {
-    url: pubData.publicUrl,
-    path: objectPath,
-    mediaType: isVideo ? "video" : "image"
-  };
-}
-
-async function deleteStoragePaths(paths) {
-  if (!supabase) return;
-  const cleanPaths = (paths || []).filter(p => typeof p === "string" && p.trim().length > 0);
-  if (cleanPaths.length === 0) return;
-
-  const bucket = (SUPABASE_CONFIG?.storageBucket || "instalite-media").trim();
-  const { error } = await supabase.storage.from(bucket).remove(cleanPaths);
-  if (error) {
-    console.warn("Storage cleanup notice:", error.message);
-  }
-}
-
-/* ==========================================================================
-   5. INISIALISASI SETUP BANNER & SISTEM AUTENTIKASI
-   ========================================================================== */
 function checkSupabaseReady() {
   const ready = hasSupabaseConfig();
   const banner = $("supabaseConfigBanner");
@@ -575,20 +161,22 @@ function checkSupabaseReady() {
   return ready;
 }
 
-$("openSupabaseGuideBannerBtn")?.addEventListener("click", () => {
+function ensureBackendConfigured() {
+  if (hasSupabaseConfig()) return true;
   openModal("supabaseGuideModal");
-});
+  showToast("Isi SUPABASE_CONFIG di backend/supabaseClient.js terlebih dahulu.", "warning");
+  return false;
+}
 
-$("mediaStorageHelpBtn")?.addEventListener("click", () => {
-  openModal("supabaseGuideModal");
-});
-
-$("dismissSupabaseGuideBtn")?.addEventListener("click", () => {
-  closeModal("supabaseGuideModal");
-});
+$("openSupabaseGuideBannerBtn")?.addEventListener("click", () => openModal("supabaseGuideModal"));
+$("mediaStorageHelpBtn")?.addEventListener("click", () => openModal("supabaseGuideModal"));
+$("dismissSupabaseGuideBtn")?.addEventListener("click", () => closeModal("supabaseGuideModal"));
 
 checkSupabaseReady();
 
+/* ==========================================================================
+   2. SISTEM AUTENTIKASI (MASUK, DAFTAR & LUPA KATA SANDI)
+   ========================================================================== */
 function setAuthMode(registerMode) {
   isRegister = registerMode;
   const tabLogin = $("tabLogin");
@@ -633,36 +221,6 @@ $("tabLogin")?.addEventListener("click", () => setAuthMode(false));
 $("tabRegister")?.addEventListener("click", () => setAuthMode(true));
 $("toggleAuth")?.addEventListener("click", () => setAuthMode(!isRegister));
 
-function bindPasswordVisibilityToggle(inputId, btnId) {
-  $(btnId)?.addEventListener("click", () => {
-    const pwd = $(inputId);
-    const btn = $(btnId);
-    if (!pwd || !btn) return;
-    if (pwd.type === "password") {
-      pwd.type = "text";
-      btn.textContent = "Sembunyikan";
-    } else {
-      pwd.type = "password";
-      btn.textContent = "Lihat";
-    }
-  });
-}
-
-function resetPasswordFieldState(inputId, btnId) {
-  const pwd = $(inputId);
-  const btn = $(btnId);
-  if (pwd) {
-    pwd.value = "";
-    pwd.type = "password";
-  }
-  if (btn) btn.textContent = "Lihat";
-}
-
-function resetPasswordFormFields() {
-  resetPasswordFieldState("newResetPassword", "toggleNewResetPasswordBtn");
-  resetPasswordFieldState("confirmResetPassword", "toggleConfirmResetPasswordBtn");
-}
-
 function openResetPasswordModal() {
   const modal = $("resetPasswordModal");
   if (!modal) return;
@@ -696,11 +254,7 @@ bindPasswordVisibilityToggle("confirmResetPassword", "toggleConfirmResetPassword
 checkAuthUrlErrors();
 
 $("forgotPasswordBtn")?.addEventListener("click", () => {
-  if (!hasSupabaseConfig() || !supabase) {
-    openModal("supabaseGuideModal");
-    showToast("Isi SUPABASE_CONFIG di supabase.js terlebih dahulu.", "warning");
-    return;
-  }
+  if (!ensureBackendConfigured()) return;
 
   const forgotEmailInput = $("forgotEmail");
   const statusBox = $("forgotPasswordStatus");
@@ -720,13 +274,7 @@ $("forgotPasswordBtn")?.addEventListener("click", () => {
 
 $("forgotPasswordForm")?.addEventListener("submit", async event => {
   event.preventDefault();
-
-  if (!hasSupabaseConfig() || !supabase) {
-    openModal("supabaseGuideModal");
-    showToast("Isi SUPABASE_CONFIG di supabase.js terlebih dahulu.", "warning");
-    return;
-  }
-  if (isSendingResetEmail) return;
+  if (!ensureBackendConfigured() || isSendingResetEmail) return;
 
   const emailInput = $("forgotEmail");
   const email = emailInput ? emailInput.value.trim() : "";
@@ -753,11 +301,7 @@ $("forgotPasswordForm")?.addEventListener("submit", async event => {
       ? `${window.location.origin}${window.location.pathname}`
       : undefined;
 
-    const { error } = await supabase.auth.resetPasswordForEmail(
-      email,
-      redirectTo ? { redirectTo } : undefined
-    );
-    if (error) throw error;
+    await sendPasswordResetEmail(email, redirectTo);
 
     if (statusBox) {
       statusBox.textContent = `Tautan atur ulang kata sandi telah dikirim ke ${email}. Periksa kotak masuk atau folder spam Anda.`;
@@ -776,8 +320,7 @@ $("forgotPasswordForm")?.addEventListener("submit", async event => {
 
 $("resetPasswordForm")?.addEventListener("submit", async event => {
   event.preventDefault();
-
-  if (!hasSupabaseConfig() || !supabase || isUpdatingPassword) return;
+  if (!hasSupabaseConfig() || isUpdatingPassword) return;
 
   const newPwdInput = $("newResetPassword");
   const confirmPwdInput = $("confirmResetPassword");
@@ -803,8 +346,7 @@ $("resetPasswordForm")?.addEventListener("submit", async event => {
   if (spinner) spinner.hidden = false;
 
   try {
-    const { data, error } = await supabase.auth.updateUser({ password: newPassword });
-    if (error) throw error;
+    const data = await updateUserPassword(newPassword);
 
     isPasswordRecoveryMode = false;
     if (window.history?.replaceState && /type=recovery|access_token=|code=/i.test(window.location.href)) {
@@ -830,12 +372,7 @@ $("resetPasswordForm")?.addEventListener("submit", async event => {
 
 $("authForm")?.addEventListener("submit", async event => {
   event.preventDefault();
-
-  if (!hasSupabaseConfig() || !supabase) {
-    openModal("supabaseGuideModal");
-    showToast("Isi SUPABASE_CONFIG di supabase.js terlebih dahulu.", "warning");
-    return;
-  }
+  if (!ensureBackendConfigured()) return;
 
   const email = $("email").value.trim();
   const password = $("password").value;
@@ -865,11 +402,7 @@ $("authForm")?.addEventListener("submit", async event => {
         return;
       }
 
-      // Cek keunikan username lewat RPC
-      const { data: available, error: rpcError } = await supabase.rpc("is_username_available", {
-        p_username: regUsername
-      });
-
+      const { data: available, error: rpcError } = await checkUsernameAvailable(regUsername);
       if (rpcError) {
         console.warn("Cek username RPC error:", rpcError.message);
       } else if (available === false) {
@@ -878,15 +411,7 @@ $("authForm")?.addEventListener("submit", async event => {
       }
 
       isRegistering = true;
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: { username: regUsername }
-        }
-      });
-
-      if (error) throw error;
+      const data = await signUpUser({ email, password, username: regUsername });
 
       if (!data.session) {
         isRegistering = false;
@@ -900,8 +425,7 @@ $("authForm")?.addEventListener("submit", async event => {
       setAuthMode(false);
       showToast("Selamat datang di InstaLite! Akun Anda berhasil dibuat.", "success");
     } else {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) throw error;
+      const data = await signInUser({ email, password });
       if (data?.user) {
         await handleSignedInSession(data.user);
       }
@@ -918,44 +442,11 @@ $("authForm")?.addEventListener("submit", async event => {
 });
 
 /* ==========================================================================
-   6. MANAJEMEN SESI AUTH, PROFIL & REALTIME SUBSCRIPTION
+   3. MANAJEMEN SESI PENGGUNA, PROFIL & REALTIME CALLBACKS
    ========================================================================== */
-async function ensureProfileForUser(user, preferredUsername = "") {
-  const { data: existing, error: selectErr } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  if (selectErr) throw selectErr;
-  if (existing) return existing;
-
-  const metaUsername = (preferredUsername || user.user_metadata?.username || "").trim();
-  const safeUsername = /^[a-zA-Z0-9_.]{3,30}$/.test(metaUsername)
-    ? metaUsername
-    : `user_${user.id.replace(/-/g, "").slice(0, 8)}`;
-
-  const { data: created, error: insertErr } = await supabase
-    .from("profiles")
-    .insert({
-      id: user.id,
-      username: safeUsername,
-      bio: "",
-      photo_url: "",
-      photo_path: ""
-    })
-    .select("*")
-    .single();
-
-  if (insertErr) throw insertErr;
-  return created;
-}
-
 function resetAppToLoggedOut() {
-  if (realtimeChannel && supabase) {
-    supabase.removeChannel(realtimeChannel);
-    realtimeChannel = null;
-  }
+  unsubscribeRealtime(realtimeChannel);
+  realtimeChannel = null;
 
   activeSessionUserId = null;
   currentUser = null;
@@ -996,6 +487,27 @@ function resetAppToLoggedOut() {
   $("feed").replaceChildren();
 }
 
+function updateProfileUI(profile) {
+  if (!profile) return;
+  const username = profile.username || "Pengguna";
+  const initial = username.charAt(0).toUpperCase();
+
+  $("profileUsername").textContent = username;
+  $("profileEmail").textContent = currentUser?.email || "";
+  $("profileBioText").textContent = profile.bio || "Belum ada bio.";
+  $("username").value = username;
+  $("bio").value = profile.bio || "";
+  $("bioCounter").textContent = `${(profile.bio || "").length}/500`;
+
+  renderAvatarElement($("profileAvatar"), profile.photo_url, initial, username);
+  renderAvatarElement($("navAvatar"), profile.photo_url, initial, username);
+  $("navUsername").textContent = username;
+
+  if (currentUser) {
+    userProfilesCache.set(currentUser.id, profile);
+  }
+}
+
 async function handleSignedInSession(user, preferredUsername = "") {
   if (!user || isRegistering) return;
   if (activeSessionUserId === user.id && currentProfile) return;
@@ -1020,81 +532,58 @@ async function handleSignedInSession(user, preferredUsername = "") {
       loadNotifications()
     ]);
 
-    setupRealtimeSubscriptions(user.id);
+    unsubscribeRealtime(realtimeChannel);
+    realtimeChannel = subscribeUserRealtime(user.id, {
+      onPostsChange: () => {
+        loadFeedAndInteractions().catch(e => console.warn("Realtime posts refresh:", e));
+      },
+      onLikesChange: postId => refreshPostLikes(postId),
+      onCommentsChange: postId => {
+        refreshPostCommentsCount(postId);
+        if (activeCommentPost && activeCommentPost.id === postId) {
+          loadActivePostComments(postId);
+        }
+      },
+      onFollowsChange: () => refreshFollowSets(),
+      onNotificationsChange: () => loadNotifications()
+    });
   } catch (error) {
     console.error("Load profile/session error:", error);
     activeSessionUserId = null;
-    showToast("Gagal memuat data Supabase: " + (error.message || "Pastikan supabase_schema.sql sudah dijalankan."), "error");
+    showToast("Gagal memuat data Supabase: " + (error.message || "Pastikan backend/supabase_schema.sql sudah dijalankan."), "error");
   } finally {
     if (skeleton) skeleton.hidden = true;
   }
 }
 
-if (supabase) {
-  supabase.auth.onAuthStateChange((event, session) => {
-    if (event === "SIGNED_OUT" || !session?.user) {
-      isPasswordRecoveryMode = false;
-      resetAppToLoggedOut();
-      return;
-    }
+subscribeAuthState((event, session) => {
+  if (event === "SIGNED_OUT" || !session?.user) {
+    isPasswordRecoveryMode = false;
+    resetAppToLoggedOut();
+    return;
+  }
 
-    if (event === "PASSWORD_RECOVERY") {
-      isPasswordRecoveryMode = true;
-      if (!isRegistering) {
-        handleSignedInSession(session.user);
-      }
+  if (event === "PASSWORD_RECOVERY") {
+    isPasswordRecoveryMode = true;
+    if (!isRegistering) {
+      handleSignedInSession(session.user);
+    }
+    openResetPasswordModal();
+    return;
+  }
+
+  if (event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
+    if (!isRegistering) {
+      handleSignedInSession(session.user);
+    }
+    if (isPasswordRecoveryMode && event === "INITIAL_SESSION") {
       openResetPasswordModal();
-      return;
     }
-
-    if (event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
-      if (!isRegistering) {
-        handleSignedInSession(session.user);
-      }
-      if (isPasswordRecoveryMode && event === "INITIAL_SESSION") {
-        openResetPasswordModal();
-      }
-    }
-  });
-}
-
-function renderAvatarElement(container, photoURL, initial, username = "Pengguna") {
-  if (!container) return;
-  if (isSafeMediaUrl(photoURL)) {
-    const img = document.createElement("img");
-    img.src = photoURL.trim();
-    img.alt = container.id === "navAvatar" ? "" : safeText(username);
-    img.className = "avatar-photo-img";
-    img.loading = "lazy";
-    container.replaceChildren(img);
-  } else {
-    container.textContent = initial || "U";
   }
-}
-
-function updateProfileUI(profile) {
-  if (!profile) return;
-  const username = profile.username || "Pengguna";
-  const initial = username.charAt(0).toUpperCase();
-
-  $("profileUsername").textContent = username;
-  $("profileEmail").textContent = currentUser?.email || "";
-  $("profileBioText").textContent = profile.bio || "Belum ada bio.";
-  $("username").value = username;
-  $("bio").value = profile.bio || "";
-  $("bioCounter").textContent = `${(profile.bio || "").length}/500`;
-
-  renderAvatarElement($("profileAvatar"), profile.photo_url, initial, username);
-  renderAvatarElement($("navAvatar"), profile.photo_url, initial, username);
-  $("navUsername").textContent = username;
-
-  if (currentUser) {
-    userProfilesCache.set(currentUser.id, profile);
-  }
-}
+});
 
 /* ==========================================================================
-   7. FORM EDIT PROFIL & UPLOAD FOTO PROFIL
+   4. FORM EDIT PROFIL & UPLOAD FOTO PROFIL
    ========================================================================== */
 function updateEditProfileAvatarPreview() {
   const previewImg = $("editProfileAvatarImg");
@@ -1141,36 +630,18 @@ $("toggleEditProfileBtn")?.addEventListener("click", () => {
   setTimeout(() => $("username")?.focus(), 80);
 });
 
-$("cancelEditProfileBtn")?.addEventListener("click", () => {
-  closeModal("editProfileModal");
-});
-
-$("pickProfilePhotoBtn")?.addEventListener("click", () => {
-  $("profilePhotoInput")?.click();
-});
+$("cancelEditProfileBtn")?.addEventListener("click", () => closeModal("editProfileModal"));
+$("pickProfilePhotoBtn")?.addEventListener("click", () => $("profilePhotoInput")?.click());
 
 $("profilePhotoInput")?.addEventListener("change", event => {
   const file = event.target.files && event.target.files[0];
   const errorEl = $("profilePhotoError");
   if (!file) return;
 
-  const fileName = file.name || "";
-  const lastDot = fileName.lastIndexOf(".");
-  const ext = lastDot !== -1 ? fileName.slice(lastDot).toLowerCase() : "";
-  const mime = normalizeMimeType(file.type);
-
-  if (!ALLOWED_PROFILE_PHOTO.extensions.includes(ext) || (mime && !ALLOWED_PROFILE_PHOTO.mimeTypes.includes(mime))) {
-    const msg = "Format foto tidak didukung. Gunakan file JPG, JPEG, PNG, atau WebP.";
-    if (errorEl) { errorEl.textContent = msg; errorEl.hidden = false; }
-    showToast(msg, "warning");
-    event.target.value = "";
-    return;
-  }
-
-  if (file.size > ALLOWED_PROFILE_PHOTO.maxSize) {
-    const msg = "Ukuran foto profil melebihi batas maksimal 5 MB.";
-    if (errorEl) { errorEl.textContent = msg; errorEl.hidden = false; }
-    showToast(msg, "warning");
+  const validation = validateProfilePhotoFile(file);
+  if (!validation.valid) {
+    if (errorEl) { errorEl.textContent = validation.message; errorEl.hidden = false; }
+    showToast(validation.message, "warning");
     event.target.value = "";
     return;
   }
@@ -1212,7 +683,7 @@ $("username")?.addEventListener("input", () => {
 
 $("profileForm")?.addEventListener("submit", async event => {
   event.preventDefault();
-  if (!supabase || !currentUser || isUpdatingProfile) return;
+  if (!hasSupabaseConfig() || !currentUser || isUpdatingProfile) return;
 
   const newUsername = $("username").value.trim();
   const newBio = $("bio").value.trim();
@@ -1238,9 +709,7 @@ $("profileForm")?.addEventListener("submit", async event => {
     const previousPhotoPath = currentProfile?.photo_path || "";
 
     if (newUsername.toLowerCase() !== previousUsername.toLowerCase()) {
-      const { data: available } = await supabase.rpc("is_username_available", {
-        p_username: newUsername
-      });
+      const { data: available } = await checkUsernameAvailable(newUsername);
       if (available === false) {
         showToast(`Username "${newUsername}" sudah digunakan oleh orang lain.`, "warning");
         return;
@@ -1251,7 +720,7 @@ $("profileForm")?.addEventListener("submit", async event => {
     let newPhotoPath = undefined;
 
     if (pendingProfilePhotoFile) {
-      const uploaded = await uploadMediaAsset(pendingProfilePhotoFile, { isProfilePhoto: true });
+      const uploaded = await uploadMediaAsset(currentUser.id, pendingProfilePhotoFile, { isProfilePhoto: true });
       newPhotoUrl = uploaded.url;
       newPhotoPath = uploaded.path;
     } else if (removeProfilePhotoPending) {
@@ -1259,23 +728,13 @@ $("profileForm")?.addEventListener("submit", async event => {
       newPhotoPath = "";
     }
 
-    const updatePayload = {
-      username: newUsername,
-      bio: newBio
-    };
+    const updatePayload = { username: newUsername, bio: newBio };
     if (newPhotoUrl !== undefined) {
       updatePayload.photo_url = newPhotoUrl;
       updatePayload.photo_path = newPhotoPath;
     }
 
-    const { data: updatedProfile, error: updateErr } = await supabase
-      .from("profiles")
-      .update(updatePayload)
-      .eq("id", currentUser.id)
-      .select("*")
-      .single();
-
-    if (updateErr) throw updateErr;
+    const updatedProfile = await updateUserProfile(currentUser.id, updatePayload);
 
     if (newPhotoUrl !== undefined && previousPhotoPath && previousPhotoPath !== newPhotoPath) {
       deleteStoragePaths([previousPhotoPath]);
@@ -1284,7 +743,6 @@ $("profileForm")?.addEventListener("submit", async event => {
     currentProfile = updatedProfile;
     updateProfileUI(currentProfile);
 
-    // Sinkronisasi nama di feed lokal jika username berubah (DB trigger menyinkronkan Postgres)
     if (newUsername !== previousUsername) {
       rawFeedPosts = rawFeedPosts.map(p =>
         p.user_id === currentUser.id ? { ...p, username: newUsername } : p
@@ -1312,7 +770,7 @@ $("profileForm")?.addEventListener("submit", async event => {
 });
 
 /* ==========================================================================
-   8. PEMBUATAN POSTINGAN, PREVIEW MEDIA & UPLOAD SUPABASE STORAGE
+   5. PEMBUATAN POSTINGAN, PREVIEW MEDIA & NAVIGASI CEPAT
    ========================================================================== */
 $("caption")?.addEventListener("input", event => {
   const counter = $("captionCounter");
@@ -1378,17 +836,12 @@ $("navCreateBtn")?.addEventListener("click", () => {
   }
 });
 
-$("navDashboardBtn")?.addEventListener("click", () => {
-  window.scrollTo({ top: 0, behavior: "smooth" });
-});
-
-$("navProfileBtn")?.addEventListener("click", () => {
-  window.scrollTo({ top: 0, behavior: "smooth" });
-});
+$("navDashboardBtn")?.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+$("navProfileBtn")?.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 
 $("postForm")?.addEventListener("submit", async event => {
   event.preventDefault();
-  if (!supabase || !currentUser || !currentProfile || isSubmittingPost) return;
+  if (!hasSupabaseConfig() || !currentUser || !currentProfile || isSubmittingPost) return;
 
   const fileInput = $("mediaFile");
   const file = fileInput.files && fileInput.files[0];
@@ -1429,7 +882,7 @@ $("postForm")?.addEventListener("submit", async event => {
       if (progressBar) progressBar.style.width = "0%";
       if (progressText) progressText.textContent = "Mengunggah media: 0%";
 
-      const uploaded = await uploadMediaAsset(file, {
+      const uploaded = await uploadMediaAsset(currentUser.id, file, {
         isProfilePhoto: false,
         onProgress: percent => {
           if (progressBar) progressBar.style.width = `${percent}%`;
@@ -1442,20 +895,14 @@ $("postForm")?.addEventListener("submit", async event => {
       mediaType = uploaded.mediaType;
     }
 
-    const { data: insertedPost, error: postErr } = await supabase
-      .from("posts")
-      .insert({
-        user_id: currentUser.id,
-        username: currentProfile.username,
-        caption,
-        media_url: mediaUrl,
-        media_path: mediaPath,
-        media_type: mediaType
-      })
-      .select("*")
-      .single();
-
-    if (postErr) throw postErr;
+    const insertedPost = await createPostRecord({
+      userId: currentUser.id,
+      username: currentProfile.username,
+      caption,
+      mediaUrl,
+      mediaPath,
+      mediaType
+    });
 
     if (insertedPost && !rawFeedPosts.some(p => p.id === insertedPost.id)) {
       rawFeedPosts.unshift(insertedPost);
@@ -1464,9 +911,14 @@ $("postForm")?.addEventListener("submit", async event => {
     }
 
     if (caption && insertedPost) {
-      sendMentionNotifications(caption, insertedPost.id, null).catch(err => {
-        console.warn("Mention notifications notice:", err);
-      });
+      sendMentionNotifications({
+        text: caption,
+        postId: insertedPost.id,
+        commentId: null,
+        currentUser,
+        currentProfile,
+        onProfileCached: p => userProfilesCache.set(p.id, p)
+      }).catch(err => console.warn("Mention notifications notice:", err));
     }
 
     $("postForm").reset();
@@ -1491,7 +943,7 @@ $("postForm")?.addEventListener("submit", async event => {
 });
 
 /* ==========================================================================
-   9. FEED POSTINGAN REAL-TIME, PENCARIAN, FILTER & PENGURUTAN FEED
+   6. FEED POSTINGAN REAL-TIME, PENCARIAN, FILTER & PENGURUTAN FEED
    ========================================================================== */
 function getPostLikesCount(post) {
   const cached = postLikesCache.get(post.id);
@@ -1511,17 +963,12 @@ function updateMyPostsCountBadge() {
 }
 
 async function fetchAndCacheUserProfile(uid) {
-  if (!supabase || !uid || userProfilesCache.has(uid)) return;
+  if (!hasSupabaseConfig() || !uid || userProfilesCache.has(uid)) return;
   userProfilesCache.set(uid, { username: "", photo_url: "", pending: true });
 
   try {
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", uid)
-      .maybeSingle();
-
-    if (!error && data) {
+    const data = await fetchProfileById(uid);
+    if (data) {
       userProfilesCache.set(uid, data);
       if (isSafeMediaUrl(data.photo_url)) {
         const authorName = data.username || "Pengguna";
@@ -1600,7 +1047,6 @@ function createPostCardElement(post, options = {}) {
 
   card.append(header);
 
-  // Media Postingan
   if (isSafeMediaUrl(post.media_url)) {
     const mediaUrlTrimmed = post.media_url.trim();
     const isHttpMedia = mediaUrlTrimmed.startsWith("http://") || mediaUrlTrimmed.startsWith("https://");
@@ -1629,7 +1075,6 @@ function createPostCardElement(post, options = {}) {
     }
   }
 
-  // Caption
   if (post.caption) {
     const captionBox = document.createElement("div");
     captionBox.className = "post-caption-box";
@@ -1637,7 +1082,6 @@ function createPostCardElement(post, options = {}) {
     card.append(captionBox);
   }
 
-  // Action Row
   const actionsRow = document.createElement("div");
   actionsRow.className = "post-actions-row";
 
@@ -1792,9 +1236,7 @@ function renderFilteredFeed() {
     });
   }
 
-  if (clearBtn) {
-    clearBtn.hidden = keyword.length === 0;
-  }
+  if (clearBtn) clearBtn.hidden = keyword.length === 0;
 
   filtered.sort((a, b) => {
     switch (feedSortCriteria) {
@@ -1845,50 +1287,38 @@ function renderFilteredFeed() {
 
   if (emptySearchFeed) emptySearchFeed.hidden = true;
   feed.replaceChildren();
-  filtered.forEach(post => {
-    feed.append(createPostCardElement(post));
-  });
+  filtered.forEach(post => feed.append(createPostCardElement(post)));
 }
 
 async function loadFeedAndInteractions() {
-  if (!supabase || !currentUser) return;
+  if (!hasSupabaseConfig() || !currentUser) return;
 
-  const [postsRes, likesRes, commentsRes, bookmarksRes, hiddenRes, followsRes] = await Promise.all([
-    supabase.from("posts").select("*").order("created_at", { ascending: false }),
-    supabase.from("post_likes").select("post_id, user_id"),
-    supabase.from("post_comments").select("id, post_id"),
-    supabase.from("bookmarks").select("post_id").eq("user_id", currentUser.id),
-    supabase.from("hidden_posts").select("post_id").eq("user_id", currentUser.id),
-    supabase.from("follows").select("follower_id, following_id").or(`follower_id.eq.${currentUser.id},following_id.eq.${currentUser.id}`)
-  ]);
+  const data = await loadFeedAndInteractionsData(currentUser.id);
+  if (!data) return;
 
-  if (postsRes.error) throw postsRes.error;
+  rawFeedPosts = data.posts;
 
-  rawFeedPosts = postsRes.data || [];
-
-  // Hitung Likes per post
   postLikesCache.clear();
-  (likesRes.data || []).forEach(row => {
+  data.likes.forEach(row => {
     const cur = postLikesCache.get(row.post_id) || { count: 0, userLiked: false };
     cur.count += 1;
     if (row.user_id === currentUser.id) cur.userLiked = true;
     postLikesCache.set(row.post_id, cur);
   });
 
-  // Hitung Komentar per post
   postCommentsCache.clear();
-  (commentsRes.data || []).forEach(row => {
+  data.comments.forEach(row => {
     const cur = postCommentsCache.get(row.post_id) || { count: 0 };
     cur.count += 1;
     postCommentsCache.set(row.post_id, cur);
   });
 
-  userBookmarksSet = new Set((bookmarksRes.data || []).map(r => r.post_id));
-  userHiddenPostsSet = new Set((hiddenRes.data || []).map(r => r.post_id));
+  userBookmarksSet = new Set(data.bookmarks.map(r => r.post_id));
+  userHiddenPostsSet = new Set(data.hiddenPosts.map(r => r.post_id));
 
   userFollowingSet = new Set();
   userFollowersSet = new Set();
-  (followsRes.data || []).forEach(row => {
+  data.follows.forEach(row => {
     if (row.follower_id === currentUser.id) userFollowingSet.add(row.following_id);
     if (row.following_id === currentUser.id) userFollowersSet.add(row.follower_id);
   });
@@ -1904,14 +1334,8 @@ async function loadFeedAndInteractions() {
 }
 
 async function refreshPostLikes(postId) {
-  if (!supabase || !postId) return;
-  const { data, error } = await supabase
-    .from("post_likes")
-    .select("user_id")
-    .eq("post_id", postId);
-
-  if (error) return;
-  const rows = data || [];
+  const rows = await fetchPostLikes(postId);
+  if (!rows) return;
   const count = rows.length;
   const isLiked = currentUser ? rows.some(r => r.user_id === currentUser.id) : false;
   postLikesCache.set(postId, { count, userLiked: isLiked });
@@ -1927,14 +1351,8 @@ async function refreshPostLikes(postId) {
 }
 
 async function refreshPostCommentsCount(postId) {
-  if (!supabase || !postId) return;
-  const { count, error } = await supabase
-    .from("post_comments")
-    .select("id", { count: "exact", head: true })
-    .eq("post_id", postId);
-
-  if (error) return;
-  const total = count || 0;
+  const total = await fetchPostCommentsCount(postId);
+  if (total === null) return;
   postCommentsCache.set(postId, { count: total });
 
   document.querySelectorAll(`.btn-comment-post[data-post-id="${postId}"]`).forEach(btn => {
@@ -1944,16 +1362,13 @@ async function refreshPostCommentsCount(postId) {
 }
 
 async function refreshFollowSets() {
-  if (!supabase || !currentUser) return;
-  const { data, error } = await supabase
-    .from("follows")
-    .select("follower_id, following_id")
-    .or(`follower_id.eq.${currentUser.id},following_id.eq.${currentUser.id}`);
+  if (!currentUser) return;
+  const rows = await fetchFollowSets(currentUser.id).catch(() => null);
+  if (!rows) return;
 
-  if (error) return;
   userFollowingSet = new Set();
   userFollowersSet = new Set();
-  (data || []).forEach(row => {
+  rows.forEach(row => {
     if (row.follower_id === currentUser.id) userFollowingSet.add(row.following_id);
     if (row.following_id === currentUser.id) userFollowersSet.add(row.follower_id);
   });
@@ -1965,48 +1380,6 @@ async function refreshFollowSets() {
   if (feedScopeFilter !== "all") {
     renderFilteredFeed();
   }
-}
-
-function setupRealtimeSubscriptions(uid) {
-  if (!supabase || !uid) return;
-  if (realtimeChannel) {
-    supabase.removeChannel(realtimeChannel);
-    realtimeChannel = null;
-  }
-
-  realtimeChannel = supabase
-    .channel(`instalite-realtime-${uid}`)
-    .on("postgres_changes", { event: "*", schema: "public", table: "posts" }, () => {
-      loadFeedAndInteractions().catch(e => console.warn("Realtime posts refresh:", e));
-    })
-    .on("postgres_changes", { event: "*", schema: "public", table: "post_likes" }, payload => {
-      const postId = payload.new?.post_id || payload.old?.post_id;
-      if (postId) refreshPostLikes(postId);
-    })
-    .on("postgres_changes", { event: "*", schema: "public", table: "post_comments" }, payload => {
-      const postId = payload.new?.post_id || payload.old?.post_id;
-      if (postId) {
-        refreshPostCommentsCount(postId);
-        if (activeCommentPost && activeCommentPost.id === postId) {
-          loadActivePostComments(postId);
-        }
-      }
-    })
-    .on("postgres_changes", { event: "*", schema: "public", table: "follows" }, payload => {
-      const row = payload.new || payload.old;
-      if (row && (row.follower_id === uid || row.following_id === uid)) {
-        refreshFollowSets();
-      }
-    })
-    .on("postgres_changes", {
-      event: "*",
-      schema: "public",
-      table: "notifications",
-      filter: `recipient_id=eq.${uid}`
-    }, () => {
-      loadNotifications();
-    })
-    .subscribe();
 }
 
 // Pencarian, Scope & Pengurutan Feed
@@ -2065,22 +1438,15 @@ $("resetFeedFilterBtn")?.addEventListener("click", handleResetFeedFilter);
 $("emptyResetFilterBtn")?.addEventListener("click", handleResetFeedFilter);
 
 /* ==========================================================================
-   10. MODAL WORKFLOW: LOGOUT, HAPUS POSTINGAN, & HAPUS AKUN
+   7. MODAL WORKFLOW: LOGOUT, HAPUS POSTINGAN, & HAPUS AKUN
    ========================================================================== */
-$("logoutButton")?.addEventListener("click", () => {
-  openModal("logoutModal");
-});
-
-$("cancelLogoutBtn")?.addEventListener("click", () => {
-  closeModal("logoutModal");
-});
+$("logoutButton")?.addEventListener("click", () => openModal("logoutModal"));
+$("cancelLogoutBtn")?.addEventListener("click", () => closeModal("logoutModal"));
 
 $("confirmLogoutBtn")?.addEventListener("click", async () => {
   closeModal("logoutModal");
-  if (!supabase) return;
   try {
-    const { error } = await supabase.auth.signOut();
-    if (error) throw error;
+    await signOutUser();
     resetAppToLoggedOut();
     showToast("Anda telah keluar dari akun.", "info");
   } catch (error) {
@@ -2095,7 +1461,7 @@ $("cancelDeletePostBtn")?.addEventListener("click", () => {
 });
 
 $("confirmDeletePostBtn")?.addEventListener("click", async () => {
-  if (!supabase || !postToDeleteId || !currentUser) return;
+  if (!postToDeleteId || !currentUser) return;
 
   const btn = $("confirmDeletePostBtn");
   const spinner = btn?.querySelector(".spinner");
@@ -2104,13 +1470,7 @@ $("confirmDeletePostBtn")?.addEventListener("click", async () => {
 
   try {
     const targetPost = rawFeedPosts.find(p => p.id === postToDeleteId);
-    const { error } = await supabase
-      .from("posts")
-      .delete()
-      .eq("id", postToDeleteId)
-      .eq("user_id", currentUser.id);
-
-    if (error) throw error;
+    await deletePostRecord(postToDeleteId, currentUser.id);
 
     if (targetPost?.media_path) {
       await deleteStoragePaths([targetPost.media_path]);
@@ -2139,12 +1499,10 @@ $("deleteAccountButton")?.addEventListener("click", () => {
   openModal("deleteAccountModal");
 });
 
-$("cancelDeleteAccountBtn")?.addEventListener("click", () => {
-  closeModal("deleteAccountModal");
-});
+$("cancelDeleteAccountBtn")?.addEventListener("click", () => closeModal("deleteAccountModal"));
 
 $("confirmDeleteAccountBtn")?.addEventListener("click", async () => {
-  if (!supabase || !currentUser || isDeletingAccount) return;
+  if (!currentUser || isDeletingAccount) return;
 
   const pwdInput = $("deleteAccountPassword");
   const password = pwdInput ? pwdInput.value : "";
@@ -2162,37 +1520,23 @@ $("confirmDeleteAccountBtn")?.addEventListener("click", async () => {
   if (spinner) spinner.hidden = false;
 
   try {
-    // 1. Re-autentikasi dengan password
-    const { error: authErr } = await supabase.auth.signInWithPassword({
+    await deleteUserAccountWithCleanup({
+      userId: currentUser.id,
       email: currentUser.email,
-      password
+      password,
+      profilePhotoPath: currentProfile?.photo_path || ""
     });
-    if (authErr) {
-      showToast("Kata sandi salah. Verifikasi gagal, tidak ada data yang dihapus.", "error");
-      return;
-    }
 
-    // 2. Kumpulkan & bersihkan seluruh file media milik pengguna di Storage
-    const { data: userPosts } = await supabase
-      .from("posts")
-      .select("media_path")
-      .eq("user_id", currentUser.id);
-
-    const storagePaths = (userPosts || []).map(p => p.media_path).filter(Boolean);
-    if (currentProfile?.photo_path) storagePaths.push(currentProfile.photo_path);
-    await deleteStoragePaths(storagePaths);
-
-    // 3. Hapus akun lewat RPC (cascade seluruh tabel profiles, posts, likes, comments, follows, dll.)
-    const { error: rpcErr } = await supabase.rpc("delete_user_self");
-    if (rpcErr) throw rpcErr;
-
-    await supabase.auth.signOut().catch(() => {});
     resetAppToLoggedOut();
     closeModal("deleteAccountModal");
     showToast("Akun Anda berhasil dihapus secara permanen.", "success");
   } catch (error) {
     console.error("Delete account error:", error);
-    showToast("Gagal menyelesaikan penghapusan akun: " + error.message, "error");
+    if (error.code === "INVALID_PASSWORD") {
+      showToast(error.message, "error");
+    } else {
+      showToast("Gagal menyelesaikan penghapusan akun: " + error.message, "error");
+    }
   } finally {
     isDeletingAccount = false;
     if (confirmBtn) confirmBtn.disabled = false;
@@ -2201,10 +1545,10 @@ $("confirmDeleteAccountBtn")?.addEventListener("click", async () => {
 });
 
 /* ==========================================================================
-   11. FITUR LIKE & UNLIKE REAL-TIME
+   8. FITUR LIKE & KOMENTAR REAL-TIME
    ========================================================================== */
 async function togglePostLike(postId) {
-  if (!supabase || !currentUser || !currentProfile) {
+  if (!currentUser || !currentProfile) {
     showToast("Silakan masuk terlebih dahulu untuk menyukai postingan.", "warning");
     return;
   }
@@ -2217,31 +1561,20 @@ async function togglePostLike(postId) {
 
   try {
     if (wasLiked) {
-      const { error } = await supabase
-        .from("post_likes")
-        .delete()
-        .eq("post_id", postId)
-        .eq("user_id", currentUser.id);
-      if (error) throw error;
+      await unlikePost(postId, currentUser.id);
     } else {
-      const { error } = await supabase
-        .from("post_likes")
-        .insert({ post_id: postId, user_id: currentUser.id });
-      if (error) throw error;
+      await likePost(postId, currentUser.id);
 
       const post = rawFeedPosts.find(p => p.id === postId);
       if (post && post.user_id && post.user_id !== currentUser.id) {
-        supabase.from("notifications").insert({
-          recipient_id: post.user_id,
-          sender_id: currentUser.id,
-          sender_username: currentProfile.username,
+        createNotification({
+          recipientId: post.user_id,
+          senderId: currentUser.id,
+          senderUsername: currentProfile.username,
           type: "like",
-          post_id: postId,
-          comment_id: null,
-          message: `${currentProfile.username} menyukai postingan Anda.`,
-          read: false
-        }).then(({ error: nErr }) => {
-          if (nErr) console.warn("Notifikasi like notice:", nErr.message);
+          postId,
+          commentId: null,
+          message: `${currentProfile.username} menyukai postingan Anda.`
         });
       }
     }
@@ -2255,9 +1588,6 @@ async function togglePostLike(postId) {
   }
 }
 
-/* ==========================================================================
-   12. FITUR KOMENTAR REAL-TIME
-   ========================================================================== */
 function openCommentModal(postId) {
   const post = rawFeedPosts.find(p => p.id === postId);
   if (!post) return;
@@ -2288,17 +1618,12 @@ function openCommentModal(postId) {
 }
 
 async function loadActivePostComments(postId) {
-  if (!supabase || !postId) return;
+  if (!postId) return;
   const commentsList = $("commentModalList");
   const emptyState = $("commentEmptyState");
   if (!commentsList) return;
 
-  const { data: comments, error } = await supabase
-    .from("post_comments")
-    .select("*")
-    .eq("post_id", postId)
-    .order("created_at", { ascending: true });
-
+  const { data: comments, error } = await fetchPostComments(postId);
   if (error) {
     console.error("Load comments error:", error);
     return;
@@ -2358,7 +1683,7 @@ async function loadActivePostComments(postId) {
           <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
         </svg>
       `;
-      deleteBtn.addEventListener("click", () => deleteComment(postId, c.id));
+      deleteBtn.addEventListener("click", () => handleDeleteComment(postId, c.id));
       headerBox.append(deleteBtn);
     }
 
@@ -2382,7 +1707,7 @@ $("commentInput")?.addEventListener("input", event => {
 
 $("commentForm")?.addEventListener("submit", async event => {
   event.preventDefault();
-  if (!supabase || !currentUser || !currentProfile || !activeCommentPost) return;
+  if (!currentUser || !currentProfile || !activeCommentPost) return;
 
   const input = $("commentInput");
   const text = input ? input.value.trim() : "";
@@ -2405,19 +1730,13 @@ $("commentForm")?.addEventListener("submit", async event => {
   const postAuthorUid = activeCommentPost.user_id;
 
   try {
-    const { data: insertedComment, error } = await supabase
-      .from("post_comments")
-      .insert({
-        post_id: postId,
-        user_id: currentUser.id,
-        username: currentProfile.username,
-        photo_url: currentProfile.photo_url || "",
-        text
-      })
-      .select("*")
-      .single();
-
-    if (error) throw error;
+    const insertedComment = await createPostComment({
+      postId,
+      userId: currentUser.id,
+      username: currentProfile.username,
+      photoUrl: currentProfile.photo_url || "",
+      text
+    });
 
     input.value = "";
     const counter = $("commentCharCounter");
@@ -2430,23 +1749,25 @@ $("commentForm")?.addEventListener("submit", async event => {
 
     if (postAuthorUid && postAuthorUid !== currentUser.id) {
       const snippet = text.length > 50 ? text.slice(0, 47) + "..." : text;
-      supabase.from("notifications").insert({
-        recipient_id: postAuthorUid,
-        sender_id: currentUser.id,
-        sender_username: currentProfile.username,
+      createNotification({
+        recipientId: postAuthorUid,
+        senderId: currentUser.id,
+        senderUsername: currentProfile.username,
         type: "comment",
-        post_id: postId,
-        comment_id: insertedComment?.id || null,
-        message: `${currentProfile.username} mengomentari postingan Anda: "${snippet}"`,
-        read: false
-      }).then(({ error: nErr }) => {
-        if (nErr) console.warn("Notifikasi komentar notice:", nErr.message);
+        postId,
+        commentId: insertedComment?.id || null,
+        message: `${currentProfile.username} mengomentari postingan Anda: "${snippet}"`
       });
     }
 
-    sendMentionNotifications(text, postId, insertedComment?.id || null).catch(err => {
-      console.warn("Mention notifications notice:", err);
-    });
+    sendMentionNotifications({
+      text,
+      postId,
+      commentId: insertedComment?.id || null,
+      currentUser,
+      currentProfile,
+      onProfileCached: p => userProfilesCache.set(p.id, p)
+    }).catch(err => console.warn("Mention notifications notice:", err));
 
     showToast("Komentar berhasil dikirim.", "success");
   } catch (error) {
@@ -2458,16 +1779,10 @@ $("commentForm")?.addEventListener("submit", async event => {
   }
 });
 
-async function deleteComment(postId, commentId) {
-  if (!supabase || !currentUser) return;
+async function handleDeleteComment(postId, commentId) {
+  if (!currentUser) return;
   try {
-    const { error } = await supabase
-      .from("post_comments")
-      .delete()
-      .eq("id", commentId)
-      .eq("user_id", currentUser.id);
-    if (error) throw error;
-
+    await deletePostComment(commentId, currentUser.id);
     await Promise.all([
       loadActivePostComments(postId),
       refreshPostCommentsCount(postId)
@@ -2480,78 +1795,13 @@ async function deleteComment(postId, commentId) {
 }
 
 /* ==========================================================================
-   13. MENTION @USERNAME & PREVIEW PROFIL PENGGUNA
+   9. MENTION @USERNAME & PREVIEW PROFIL PENGGUNA
    ========================================================================== */
-function parseMentionsToHtml(text) {
-  if (!text) return "";
-  const div = document.createElement("div");
-  div.textContent = text;
-  const escaped = div.innerHTML;
-  return escaped.replace(/@([a-zA-Z0-9_.]{3,30})/g, (match, username) => {
-    return `<span class="mention-tag" data-username="${username}">@${username}</span>`;
-  });
-}
-
-function extractMentions(text) {
-  if (!text) return [];
-  const matches = text.match(/@([a-zA-Z0-9_.]{3,30})/g);
-  if (!matches) return [];
-  const seen = new Set();
-  const usernames = [];
-  for (const raw of matches) {
-    const clean = raw.slice(1);
-    const key = clean.toLowerCase();
-    if (!seen.has(key)) {
-      seen.add(key);
-      usernames.push(clean);
-    }
-  }
-  return usernames;
-}
-
 async function findUserByUsername(username) {
-  if (!supabase) return null;
-  const cleanUsername = (username || "").replace(/^@/, "").trim();
-  if (!cleanUsername) return null;
-
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("*")
-    .ilike("username", cleanUsername)
-    .limit(1)
-    .maybeSingle();
-
-  if (error || !data) return null;
+  const data = await fetchProfileByUsername(username);
+  if (!data) return null;
   userProfilesCache.set(data.id, data);
   return { uid: data.id, data };
-}
-
-async function sendMentionNotifications(text, postId, commentId = null) {
-  if (!supabase || !currentUser || !currentProfile) return;
-  const usernames = extractMentions(text);
-  if (usernames.length === 0) return;
-
-  for (const username of usernames) {
-    if (username.toLowerCase() === (currentProfile.username || "").toLowerCase()) continue;
-
-    try {
-      const found = await findUserByUsername(username);
-      if (found && found.uid !== currentUser.id) {
-        await supabase.from("notifications").insert({
-          recipient_id: found.uid,
-          sender_id: currentUser.id,
-          sender_username: currentProfile.username,
-          type: "mention",
-          post_id: postId || null,
-          comment_id: commentId || null,
-          message: `${currentProfile.username} menyebut Anda dalam sebuah ${commentId ? "komentar" : "postingan"}.`,
-          read: false
-        });
-      }
-    } catch (err) {
-      console.warn("Gagal mengirim notifikasi mention ke @" + username, err);
-    }
-  }
 }
 
 document.addEventListener("click", event => {
@@ -2569,9 +1819,7 @@ $("userPreviewViewPostsBtn")?.addEventListener("click", () => {
   closeModal("userPreviewModal");
   if (!targetUsername) return;
 
-  if (activeProfileTab !== "my") {
-    switchProfileTab("my");
-  }
+  if (activeProfileTab !== "my") switchProfileTab("my");
 
   const searchInput = $("feedSearchInput");
   if (searchInput) searchInput.value = targetUsername;
@@ -2590,13 +1838,11 @@ $("userPreviewFollowBtn")?.addEventListener("click", () => {
   const btn = $("userPreviewFollowBtn");
   const targetUid = btn?.dataset.targetUid;
   const targetUsername = btn?.dataset.targetUsername || previewedProfileUsername;
-  if (targetUid) {
-    toggleFollowUser(targetUid, targetUsername);
-  }
+  if (targetUid) toggleFollowUser(targetUid, targetUsername);
 });
 
 async function showUserProfilePreview(username) {
-  if (!supabase || !username) return;
+  if (!hasSupabaseConfig() || !username) return;
   const cleanUsername = username.replace(/^@/, "").trim();
 
   try {
@@ -2617,15 +1863,7 @@ async function showUserProfilePreview(username) {
     $("userPreviewUsername").textContent = userData.username;
     $("userPreviewBio").textContent = userData.bio || "Belum ada bio.";
 
-    const [postsCountRes, followersCountRes, followingCountRes] = await Promise.all([
-      supabase.from("posts").select("id", { count: "exact", head: true }).eq("user_id", userUid),
-      supabase.from("follows").select("follower_id", { count: "exact", head: true }).eq("following_id", userUid),
-      supabase.from("follows").select("following_id", { count: "exact", head: true }).eq("follower_id", userUid)
-    ]);
-
-    const postsCount = postsCountRes.count || 0;
-    const followersCount = followersCountRes.count || 0;
-    const followingCount = followingCountRes.count || 0;
+    const { postsCount, followersCount, followingCount } = await fetchUserProfileStats(userUid);
 
     $("userPreviewPostsCount").textContent = `${postsCount} Postingan`;
     if ($("userPreviewFollowersCount")) $("userPreviewFollowersCount").textContent = `${followersCount} Pengikut`;
@@ -2670,17 +1908,12 @@ async function showUserProfilePreview(username) {
 }
 
 /* ==========================================================================
-   14. NOTIFIKASI REAL-TIME
+   10. NOTIFIKASI REAL-TIME
    ========================================================================== */
 async function loadNotifications() {
-  if (!supabase || !currentUser) return;
+  if (!hasSupabaseConfig() || !currentUser) return;
 
-  const { data, error } = await supabase
-    .from("notifications")
-    .select("*")
-    .eq("recipient_id", currentUser.id)
-    .order("created_at", { ascending: false });
-
+  const { data, error } = await fetchUserNotifications(currentUser.id);
   if (error) {
     console.error("Load notifications error:", error);
     return;
@@ -2748,12 +1981,8 @@ function renderNotificationList() {
     item.append(iconWrap, body);
 
     item.addEventListener("click", async () => {
-      if (!notif.read && supabase) {
-        supabase
-          .from("notifications")
-          .update({ read: true })
-          .eq("id", notif.id)
-          .then(() => loadNotifications());
+      if (!notif.read) {
+        markNotificationRead(notif.id).then(() => loadNotifications());
       }
 
       closeModal("notificationModal");
@@ -2790,18 +2019,12 @@ $("navNotificationBtn")?.addEventListener("click", () => {
 });
 
 $("markAllReadBtn")?.addEventListener("click", async () => {
-  if (!supabase || !currentUser) return;
+  if (!currentUser) return;
   const unreadDocs = rawNotifications.filter(n => !n.read);
   if (unreadDocs.length === 0) return;
 
   try {
-    const { error } = await supabase
-      .from("notifications")
-      .update({ read: true })
-      .eq("recipient_id", currentUser.id)
-      .eq("read", false);
-
-    if (error) throw error;
+    await markAllNotificationsRead(currentUser.id);
     await loadNotifications();
     showToast("Semua notifikasi ditandai telah dibaca.", "success");
   } catch (err) {
@@ -2811,10 +2034,10 @@ $("markAllReadBtn")?.addEventListener("click", async () => {
 });
 
 /* ==========================================================================
-   15. BOOKMARK (TERSIMPAN) & HIDE POST (DISEMBUNYIKAN)
+   11. BOOKMARK, HIDE POST & TAB PROFIL
    ========================================================================== */
 async function togglePostBookmark(postId) {
-  if (!supabase || !currentUser) {
+  if (!currentUser) {
     showToast("Silakan masuk untuk menyimpan postingan.", "warning");
     return;
   }
@@ -2825,19 +2048,11 @@ async function togglePostBookmark(postId) {
   try {
     const isBookmarked = userBookmarksSet.has(postId);
     if (isBookmarked) {
-      const { error } = await supabase
-        .from("bookmarks")
-        .delete()
-        .eq("user_id", currentUser.id)
-        .eq("post_id", postId);
-      if (error) throw error;
+      await removeBookmark(currentUser.id, postId);
       userBookmarksSet.delete(postId);
       showToast("Postingan dihapus dari koleksi tersimpan.", "info");
     } else {
-      const { error } = await supabase
-        .from("bookmarks")
-        .insert({ user_id: currentUser.id, post_id: postId });
-      if (error) throw error;
+      await addBookmark(currentUser.id, postId);
       userBookmarksSet.add(postId);
       showToast("Postingan disimpan ke koleksi tersimpan.", "success");
     }
@@ -2863,16 +2078,11 @@ async function togglePostBookmark(postId) {
 }
 
 async function hidePostFromFeed(postId) {
-  if (!supabase || !currentUser) return;
-  if (hidingPostsSet.has(postId)) return;
+  if (!currentUser || hidingPostsSet.has(postId)) return;
   hidingPostsSet.add(postId);
 
   try {
-    const { error } = await supabase
-      .from("hidden_posts")
-      .upsert({ user_id: currentUser.id, post_id: postId });
-    if (error) throw error;
-
+    await hidePost(currentUser.id, postId);
     userHiddenPostsSet.add(postId);
     updateProfileBadges();
     showToast("Postingan disembunyikan dari feed Anda.", "info");
@@ -2887,18 +2097,11 @@ async function hidePostFromFeed(postId) {
 }
 
 async function unhidePostFromFeed(postId) {
-  if (!supabase || !currentUser) return;
-  if (hidingPostsSet.has(postId)) return;
+  if (!currentUser || hidingPostsSet.has(postId)) return;
   hidingPostsSet.add(postId);
 
   try {
-    const { error } = await supabase
-      .from("hidden_posts")
-      .delete()
-      .eq("user_id", currentUser.id)
-      .eq("post_id", postId);
-    if (error) throw error;
-
+    await unhidePost(currentUser.id, postId);
     userHiddenPostsSet.delete(postId);
     updateProfileBadges();
     showToast("Postingan berhasil ditampilkan kembali di feed.", "success");
@@ -2912,9 +2115,6 @@ async function unhidePostFromFeed(postId) {
   }
 }
 
-/* ==========================================================================
-   16. TAB PROFIL: POSTINGAN SAYA, TERSIMPAN & DISEMBUNYIKAN
-   ========================================================================== */
 function updateProfileBadges() {
   const savedBadge = $("profileSavedCountBadge");
   if (savedBadge) {
@@ -2992,7 +2192,7 @@ $("tabSavedPostsBtn")?.addEventListener("click", () => switchProfileTab("saved")
 $("tabHiddenPostsBtn")?.addEventListener("click", () => switchProfileTab("hidden"));
 
 /* ==========================================================================
-   17. FITUR FOLLOW, PENGIKUT & MUTUALAN REAL-TIME
+   12. FITUR FOLLOW, PENGIKUT & MUTUALAN REAL-TIME
    ========================================================================== */
 function getFollowRelation(targetUid) {
   const isFollowing = Boolean(targetUid && userFollowingSet.has(targetUid));
@@ -3073,12 +2273,11 @@ function updateProfileSocialCounters() {
 }
 
 async function toggleFollowUser(targetUid, targetUsername = "Pengguna") {
-  if (!supabase || !currentUser || !currentProfile) {
+  if (!currentUser || !currentProfile) {
     showToast("Silakan masuk terlebih dahulu untuk mengikuti pengguna.", "warning");
     return;
   }
-  if (!targetUid || targetUid === currentUser.id) return;
-  if (followingInFlightSet.has(targetUid)) return;
+  if (!targetUid || targetUid === currentUser.id || followingInFlightSet.has(targetUid)) return;
 
   followingInFlightSet.add(targetUid);
   const wasFollowing = userFollowingSet.has(targetUid);
@@ -3094,18 +2293,10 @@ async function toggleFollowUser(targetUid, targetUsername = "Pengguna") {
 
   try {
     if (wasFollowing) {
-      const { error } = await supabase
-        .from("follows")
-        .delete()
-        .eq("follower_id", currentUser.id)
-        .eq("following_id", targetUid);
-      if (error) throw error;
+      await unfollowUser(currentUser.id, targetUid);
       showToast(`Berhenti mengikuti ${targetUsername}.`, "info");
     } else {
-      const { error } = await supabase
-        .from("follows")
-        .insert({ follower_id: currentUser.id, following_id: targetUid });
-      if (error) throw error;
+      await followUser(currentUser.id, targetUid);
 
       const becameMutual = followsMe;
       showToast(
@@ -3115,30 +2306,24 @@ async function toggleFollowUser(targetUid, targetUsername = "Pengguna") {
         "success"
       );
 
-      supabase.from("notifications").insert({
-        recipient_id: targetUid,
-        sender_id: currentUser.id,
-        sender_username: currentProfile.username,
+      createNotification({
+        recipientId: targetUid,
+        senderId: currentUser.id,
+        senderUsername: currentProfile.username,
         type: "follow",
-        post_id: null,
-        comment_id: null,
+        postId: null,
+        commentId: null,
         message: becameMutual
           ? `${currentProfile.username} mengikuti Anda balik! Kalian sekarang mutualan.`
-          : `${currentProfile.username} mulai mengikuti Anda.`,
-        read: false
-      }).then(({ error: nErr }) => {
-        if (nErr) console.warn("Notifikasi follow notice:", nErr.message);
+          : `${currentProfile.username} mulai mengikuti Anda.`
       });
     }
 
     if (previewedProfileUid === targetUid) {
       const previewFollowersEl = $("userPreviewFollowersCount");
       if (previewFollowersEl) {
-        const { count } = await supabase
-          .from("follows")
-          .select("follower_id", { count: "exact", head: true })
-          .eq("following_id", targetUid);
-        previewFollowersEl.textContent = `${count || 0} Pengikut`;
+        const count = await fetchFollowerCount(targetUid);
+        previewFollowersEl.textContent = `${count} Pengikut`;
       }
     }
 
@@ -3161,7 +2346,7 @@ async function toggleFollowUser(targetUid, targetUsername = "Pengguna") {
 }
 
 async function fetchUsersByIds(uids) {
-  if (!supabase || !uids || uids.length === 0) return [];
+  if (!uids || uids.length === 0) return [];
   const missing = [];
   const results = [];
 
@@ -3175,17 +2360,11 @@ async function fetchUsersByIds(uids) {
   }
 
   if (missing.length > 0) {
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("*")
-      .in("id", missing);
-
-    if (!error && data) {
-      data.forEach(p => {
-        userProfilesCache.set(p.id, p);
-        results.push(p);
-      });
-    }
+    const fetched = await fetchProfilesByIds(missing).catch(() => []);
+    fetched.forEach(p => {
+      userProfilesCache.set(p.id, p);
+      results.push(p);
+    });
   }
 
   return results;
@@ -3197,38 +2376,22 @@ async function renderConnectionsList() {
   const emptyTitle = $("connectionsEmptyTitle");
   const emptyDesc = $("connectionsEmptyDesc");
   const clearBtn = $("clearConnectionsSearchBtn");
-  if (!listEl || !supabase || !currentUser) return;
+  if (!listEl || !currentUser) return;
 
   const reqSeq = ++connectionsRenderSeq;
   const rawQuery = connectionsSearchKeyword.trim();
   const keyword = rawQuery.replace(/^@/, "").toLowerCase();
-  if (clearBtn) {
-    clearBtn.hidden = rawQuery.length === 0;
-  }
+  if (clearBtn) clearBtn.hidden = rawQuery.length === 0;
 
   let users = [];
   if (activeConnectionsTab === "discover") {
-    let query = supabase
-      .from("profiles")
-      .select("*")
-      .neq("id", currentUser.id);
-
-    const safeLike = keyword.replace(/[,()%\\]/g, "").trim();
-    if (safeLike) {
-      query = query.or(`username.ilike.%${safeLike}%,bio.ilike.%${safeLike}%`);
-    }
-
-    const { data, error } = await query
-      .order("created_at", { ascending: false })
-      .limit(50);
-
-    if (reqSeq !== connectionsRenderSeq) return;
-
-    if (error) {
-      showToast("Gagal memuat daftar pengguna: " + error.message, "error");
-    } else {
-      users = data || [];
+    try {
+      users = await discoverProfiles(currentUser.id, keyword, 50);
+      if (reqSeq !== connectionsRenderSeq) return;
       users.forEach(u => userProfilesCache.set(u.id, u));
+    } catch (error) {
+      if (reqSeq !== connectionsRenderSeq) return;
+      showToast("Gagal memuat daftar pengguna: " + error.message, "error");
     }
   } else {
     let targetUids = [];
