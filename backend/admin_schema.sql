@@ -66,6 +66,24 @@ create policy "comments_insert_own" on public.post_comments
     )
   );
 
+-- Cegah user yang diblokir melakukan follow atau diajak follow/mutualan
+drop policy if exists "follows_insert_own" on public.follows;
+create policy "follows_insert_own" on public.follows
+  for insert to authenticated with check (
+    auth.uid() = follower_id
+    and follower_id <> following_id
+    and exists (
+      select 1 from public.profiles f
+      where f.id = auth.uid()
+        and coalesce(f.is_banned, false) = false
+    )
+    and exists (
+      select 1 from public.profiles t
+      where t.id = following_id
+        and coalesce(t.is_banned, false) = false
+    )
+  );
+
 -- Admin boleh menghapus postingan siapa saja
 drop policy if exists "posts_delete_admin" on public.posts;
 create policy "posts_delete_admin" on public.posts

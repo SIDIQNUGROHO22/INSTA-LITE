@@ -1042,6 +1042,9 @@ async function fetchAndCacheUserProfile(uid) {
           renderAvatarElement(el, data.photo_url, authorInitial, authorName);
         });
       }
+      if (data.is_banned) {
+        updateFollowButtonsInDom(uid);
+      }
     } else {
       userProfilesCache.set(uid, null);
     }
@@ -1920,6 +1923,7 @@ async function showUserProfilePreview(username) {
 
     const userData = found.data;
     const userUid = found.uid;
+    userProfilesCache.set(userUid, userData);
     const initial = (userData.username || "U").charAt(0).toUpperCase();
     previewedProfileUsername = userData.username || "";
     previewedProfileUid = userUid;
@@ -1938,14 +1942,22 @@ async function showUserProfilePreview(username) {
     const relationBadge = $("userPreviewRelationBadge");
     const previewFollowBtn = $("userPreviewFollowBtn");
     const isSelf = currentUser && userUid === currentUser.id;
+    const targetBanned = isUserBanned(userUid);
 
     if (isSelf) {
-      if (relationBadge) relationBadge.hidden = true;
+      if (relationBadge) {
+        relationBadge.classList.remove("badge-banned");
+        relationBadge.hidden = true;
+      }
       if (previewFollowBtn) previewFollowBtn.hidden = true;
     } else {
       const relation = getFollowRelation(userUid);
       if (relationBadge) {
-        if (relation.isMutual) {
+        relationBadge.classList.toggle("badge-banned", targetBanned);
+        if (targetBanned) {
+          relationBadge.textContent = "Akun Diblokir";
+          relationBadge.hidden = false;
+        } else if (relation.isMutual) {
           relationBadge.textContent = "Mutualan";
           relationBadge.hidden = false;
         } else if (relation.followsMe) {
@@ -2260,6 +2272,11 @@ $("tabHiddenPostsBtn")?.addEventListener("click", () => switchProfileTab("hidden
 /* ==========================================================================
    12. FITUR FOLLOW, PENGIKUT & MUTUALAN REAL-TIME
    ========================================================================== */
+function isUserBanned(uid) {
+  if (!uid) return false;
+  return Boolean(userProfilesCache.get(uid)?.is_banned);
+}
+
 function getFollowRelation(targetUid) {
   const isFollowing = Boolean(targetUid && userFollowingSet.has(targetUid));
   const followsMe = Boolean(targetUid && userFollowersSet.has(targetUid));
@@ -2286,12 +2303,22 @@ function getFollowButtonConfig(relation) {
 function applyFollowButtonUI(btn, targetUid) {
   if (!btn || !targetUid) return;
   const relation = getFollowRelation(targetUid);
-  const { label, extraClass, title } = getFollowButtonConfig(relation);
+  const targetBanned = isUserBanned(targetUid);
 
-  btn.classList.remove("is-mutual", "is-following", "is-follow-back");
+  btn.classList.remove("is-mutual", "is-following", "is-follow-back", "is-banned");
+
+  if (targetBanned && !relation.isFollowing) {
+    btn.classList.add("is-banned");
+    btn.textContent = "Diblokir";
+    btn.title = "Akun ini sedang diblokir oleh Admin dan tidak dapat diajak mutualan";
+    btn.disabled = true;
+    return;
+  }
+
+  const { label, extraClass, title } = getFollowButtonConfig(relation);
   if (extraClass) btn.classList.add(extraClass);
   btn.textContent = label;
-  btn.title = title;
+  btn.title = targetBanned ? "Akun ini sedang diblokir (klik untuk berhenti mengikuti)" : title;
   btn.disabled = followingInFlightSet.has(targetUid);
 }
 
@@ -2304,9 +2331,14 @@ function updateFollowButtonsInDom(targetUid) {
   if (previewFollowBtn && !previewFollowBtn.hidden && previewFollowBtn.dataset.targetUid === targetUid) {
     applyFollowButtonUI(previewFollowBtn, targetUid);
     const relation = getFollowRelation(targetUid);
+    const targetBanned = isUserBanned(targetUid);
     const relationBadge = $("userPreviewRelationBadge");
     if (relationBadge) {
-      if (relation.isMutual) {
+      relationBadge.classList.toggle("badge-banned", targetBanned);
+      if (targetBanned) {
+        relationBadge.textContent = "Akun Diblokir";
+        relationBadge.hidden = false;
+      } else if (relation.isMutual) {
         relationBadge.textContent = "Mutualan";
         relationBadge.hidden = false;
       } else if (relation.followsMe) {
@@ -2343,8 +2375,27 @@ async function toggleFollowUser(targetUid, targetUsername = "Pengguna") {
   }
   if (!targetUid || targetUid === currentUser.id || followingInFlightSet.has(targetUid)) return;
 
-  followingInFlightSet.add(targetUid);
   const wasFollowing = userFollowingSet.has(targetUid);
+  if (!wasFollowing) {
+    if (currentProfile?.is_banned) {
+      showToast("Akun Anda sedang diblokir oleh Admin dan tidak dapat mengikuti pengguna.", "warning");
+      return;
+    }
+    let cachedTarget = userProfilesCache.get(targetUid);
+    if (!cachedTarget || cachedTarget.pending) {
+      try {
+        cachedTarget = await fetchProfileById(targetUid);
+        if (cachedTarget) userProfilesCache.set(targetUid, cachedTarget);
+      } catch (_) {}
+    }
+    if (cachedTarget?.is_banned) {
+      updateFollowButtonsInDom(targetUid);
+      showToast(`Akun ${targetUsername} sedang diblokir oleh Admin dan tidak dapat diajak mutualan.`, "warning");
+      return;
+    }
+  }
+
+  followingInFlightSet.add(targetUid);
   const followsMe = userFollowersSet.has(targetUid);
 
   if (wasFollowing) {
@@ -2401,7 +2452,12 @@ async function toggleFollowUser(targetUid, targetUsername = "Pengguna") {
     } else {
       userFollowingSet.delete(targetUid);
     }
-    showToast("Gagal memperbarui status ikuti: " + error.message, "error");
+    const errMsg = String(error?.message || "");
+    if (errMsg.toLowerCase().includes("row-level security")) {
+      showToast(`Tidak dapat mengikuti ${targetUsername} karena akun sedang diblokir oleh Admin.`, "warning");
+    } else {
+      showToast("Gagal memperbarui status ikuti: " + errMsg, "error");
+    }
   } finally {
     followingInFlightSet.delete(targetUid);
     updateFollowButtonsInDom(targetUid);
@@ -2524,11 +2580,26 @@ async function renderConnectionsList() {
 
     const nameEl = document.createElement("div");
     nameEl.className = "connection-username";
-    nameEl.textContent = username;
+
+    const nameTextEl = document.createElement("span");
+    nameTextEl.className = "connection-username-text";
+    nameTextEl.textContent = username;
+    nameEl.append(nameTextEl);
+
+    if (user.is_banned) {
+      item.classList.add("is-banned-user");
+      const bannedBadge = document.createElement("span");
+      bannedBadge.className = "badge-banned-inline";
+      bannedBadge.textContent = "Diblokir";
+      bannedBadge.title = "Akun ini sedang diblokir oleh Admin";
+      nameEl.append(bannedBadge);
+    }
 
     const bioEl = document.createElement("div");
     bioEl.className = "connection-bio";
-    bioEl.textContent = user.bio || "Pengguna InstaLite";
+    bioEl.textContent = user.is_banned
+      ? "Akun ini diblokir oleh Admin"
+      : (user.bio || "Pengguna InstaLite");
 
     meta.append(nameEl, bioEl);
     info.append(avatar, meta);
