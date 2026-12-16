@@ -14,7 +14,9 @@ export function getAuthErrorMessage(err) {
   if (/redirect.*not allowed|invalid redirect/i.test(msg)) return "URL redirect reset kata sandi belum diizinkan di pengaturan Supabase Auth.";
   if (/invalid email|unable to validate email/i.test(msg)) return "Format alamat email tidak valid.";
   if (/rate limit|too many requests/i.test(msg)) return "Terlalu banyak percobaan. Coba lagi sebentar.";
-  if (/network|failed to fetch/i.test(msg)) return "Koneksi jaringan bermasalah. Periksa internet Anda.";
+  if (/network|failed to fetch|load failed/i.test(msg)) {
+    return "Tidak dapat terhubung ke server. Periksa koneksi internet Anda atau mungkin Server sedang offline.";
+  }
   return msg || "Autentikasi gagal.";
 }
 
