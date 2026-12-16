@@ -1018,19 +1018,19 @@ input:focus + .input-svg,
 
 .profile-header {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  flex-direction: row;
+  align-items: center;
   text-align: left;
-  gap: 8px;
+  gap: 12px;
 }
 
 .avatar-large {
-  width: 44px;
-  height: 44px;
+  width: 56px;
+  height: 56px;
   border-radius: var(--radius-full);
   background: linear-gradient(135deg, #2563eb 0%, #8b5cf6 100%);
   color: white;
-  font-size: 17px;
+  font-size: 20px;
   font-weight: 800;
   display: flex;
   align-items: center;
@@ -1090,11 +1090,18 @@ input:focus + .input-svg,
 }
 
 .profile-stats-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin: 8px 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin: 10px 0 0;
+}
+
+.profile-stats-row .badge-subtle {
+  text-align: center;
+  padding: 4px 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .badge-btn {
@@ -1119,7 +1126,7 @@ input:focus + .input-svg,
 }
 
 .profile-email {
-  margin: 0 0 4px;
+  margin: 0 0 2px;
   font-size: 11.5px;
   color: var(--text-subtle);
   font-weight: 500;
@@ -1129,20 +1136,20 @@ input:focus + .input-svg,
 
 .profile-bio-display {
   margin: 0;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--text-muted);
   white-space: pre-line;
   overflow-wrap: anywhere;
   word-break: break-word;
-  line-height: 1.45;
+  line-height: 1.4;
 }
 
 .profile-control-row {
   display: flex;
   align-items: stretch;
   gap: 5px;
-  margin-top: 10px;
-  padding-top: 10px;
+  margin-top: 8px;
+  padding-top: 8px;
   border-top: 1px solid rgba(226, 232, 240, 0.7);
   width: 100%;
 }
@@ -2093,9 +2100,9 @@ input:focus + .input-svg,
 
 /* 6. Tab Navigasi Profil */
 .profile-tabs-wrapper {
-  margin-top: 10px;
+  margin-top: 8px;
   border-top: 1px solid rgba(226, 232, 240, 0.7);
-  padding-top: 10px;
+  padding-top: 8px;
 }
 
 .profile-tabs-nav {
@@ -2106,7 +2113,7 @@ input:focus + .input-svg,
   background: rgba(226, 232, 240, 0.55);
   border: 1px solid rgba(255, 255, 255, 0.75);
   border-radius: 8px;
-  margin-bottom: 10px;
+  margin-bottom: 0;
 }
 
 .profile-tab-btn {
@@ -3050,10 +3057,10 @@ input:focus + .input-svg,
   }
 
   .profile-header {
-    flex-direction: column;
-    align-items: flex-start;
+    flex-direction: row;
+    align-items: center;
     text-align: left;
-    gap: 8px;
+    gap: 11px;
   }
 
   .profile-title-row,
@@ -3211,16 +3218,16 @@ input:focus + .input-svg,
   }
 
   .profile-header {
-    flex-direction: column;
-    align-items: flex-start;
+    flex-direction: row;
+    align-items: center;
     text-align: left;
-    gap: 8px;
+    gap: 11px;
   }
 
   .avatar-large {
-    width: 42px;
-    height: 42px;
-    font-size: 16px;
+    width: 52px;
+    height: 52px;
+    font-size: 19px;
   }
 
   .profile-username {
