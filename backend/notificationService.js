@@ -1,5 +1,5 @@
 import { supabase } from "./supabaseClient.js";
-import { fetchProfileByUsername } from "./profileService.js";
+import { fetchProfileByUsername } from "./profileService.js?v=2";
 
 /**
  * Mengambil seluruh notifikasi milik pengguna yang sedang masuk.

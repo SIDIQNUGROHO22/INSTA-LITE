@@ -30,7 +30,7 @@ import {
   followUser,
   unfollowUser,
   fetchFollowerCount
-} from "../backend/profileService.js";
+} from "../backend/profileService.js?v=2";
 import {
   loadFeedAndInteractionsData,
   createPostRecord,
