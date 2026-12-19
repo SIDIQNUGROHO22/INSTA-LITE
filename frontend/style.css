@@ -2335,32 +2335,35 @@ input:focus + .input-svg,
 }
 
 .profile-tabs-nav {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 3px;
-  padding: 3px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 4px;
+  padding: 4px;
   background: rgba(226, 232, 240, 0.55);
   border: 1px solid rgba(255, 255, 255, 0.75);
-  border-radius: 8px;
+  border-radius: 9px;
   margin-bottom: 0;
 }
 
 .profile-tab-btn {
+  flex: 1 1 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  padding: 4px 5px;
-  border-radius: 5px;
+  padding: 5px 7px;
+  border-radius: 6px;
   font-size: 10.5px;
   font-weight: 600;
+  line-height: 1.25;
   color: var(--text-subtle);
   background: transparent;
   border: none;
   cursor: pointer;
   transition: var(--transition-fast);
   white-space: nowrap;
-  min-width: 0;
+  max-width: 100%;
 }
 
 .profile-tab-btn svg {
@@ -2399,7 +2402,46 @@ input:focus + .input-svg,
 }
 
 .profile-tab-panel {
-  margin-top: 12px;
+  margin-top: 10px;
+}
+
+.profile-tab-panel .empty-feed-card {
+  text-align: center;
+  padding: 16px 12px;
+  border-radius: 10px;
+  background: rgba(248, 250, 252, 0.85);
+  border: 1px dashed rgba(148, 163, 184, 0.45);
+}
+
+.profile-tab-panel .empty-icon-circle {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 8px;
+  border-radius: var(--radius-full);
+  background: rgba(37, 99, 235, 0.08);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.profile-tab-panel .empty-icon-circle svg {
+  width: 22px;
+  height: 22px;
+}
+
+.profile-tab-panel .empty-feed-card h4 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.profile-tab-panel .empty-feed-card p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-subtle);
 }
 
 .btn-unhide-post {
@@ -3309,7 +3351,7 @@ input:focus + .input-svg,
 
   .app-section {
     display: grid;
-    grid-template-columns: 285px minmax(0, 1fr);
+    grid-template-columns: 305px minmax(0, 1fr);
     gap: 14px;
     align-items: start;
   }
@@ -3333,6 +3375,10 @@ input:focus + .input-svg,
     margin-bottom: 0;
   }
 
+  .app-sidebar > .card {
+    flex-shrink: 0;
+  }
+
   .feed-section {
     grid-column: 2;
     min-width: 0;
@@ -3351,18 +3397,19 @@ input:focus + .input-svg,
   }
 
   .profile-tabs-nav {
-    gap: 3px;
+    gap: 2px;
+    padding: 3px;
   }
 
   .profile-tab-btn {
-    padding: 4px 3px;
-    font-size: 9.5px;
+    padding: 5px 4px;
+    font-size: 9px;
     gap: 3px;
   }
 
   .profile-tab-btn svg {
-    width: 11px;
-    height: 11px;
+    width: 10.5px;
+    height: 10.5px;
   }
 }
 
@@ -3377,7 +3424,7 @@ input:focus + .input-svg,
   }
 
   .app-section {
-    grid-template-columns: 285px minmax(0, 1fr);
+    grid-template-columns: 305px minmax(0, 1fr);
     gap: 16px;
   }
 }
@@ -3393,7 +3440,7 @@ input:focus + .input-svg,
   }
 
   .app-section {
-    grid-template-columns: 290px minmax(0, 1fr);
+    grid-template-columns: 310px minmax(0, 1fr);
     gap: 18px;
   }
 
@@ -3598,7 +3645,7 @@ input:focus + .input-svg,
   }
 
   .profile-tab-btn {
-    padding: 4px 3px;
+    padding: 5px 6px;
     font-size: 9.5px;
     gap: 3px;
   }
