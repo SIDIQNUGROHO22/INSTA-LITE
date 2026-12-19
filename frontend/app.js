@@ -144,7 +144,7 @@ let feedSortCriteria = "newest";
 let feedScopeFilter = "all"; // "all" | "following" | "mutual"
 
 // State Interaksi Sosial, Notifikasi, Bookmark, Hide & Mutualan
-let activeProfileTab = "my"; // "my" | "saved" | "hidden"
+let activeProfileTab = null; // null | "saved" | "hidden"
 let userBookmarksSet = new Set();
 let userHiddenPostsSet = new Set();
 let userFollowingSet = new Set();
@@ -601,7 +601,7 @@ function resetAppToLoggedOut() {
     btn.setAttribute("aria-selected", isAll ? "true" : "false");
   });
 
-  switchProfileTab("my");
+  switchProfileTab(null);
   $("navUserMenu").hidden = true;
   $("appSection").hidden = true;
   $("authSection").hidden = false;
@@ -1470,7 +1470,7 @@ async function loadFeedAndInteractions() {
   updateProfileSocialCounters();
   renderFilteredFeed();
 
-  if (activeProfileTab !== "my") {
+  if (activeProfileTab) {
     renderProfileTabContent();
   }
 }
@@ -1621,7 +1621,7 @@ $("confirmDeletePostBtn")?.addEventListener("click", async () => {
     rawFeedPosts = rawFeedPosts.filter(p => p.id !== postToDeleteId);
     updateMyPostsCountBadge();
     renderFilteredFeed();
-    if (activeProfileTab !== "my") renderProfileTabContent();
+    if (activeProfileTab) renderProfileTabContent();
 
     closeModal("deletePostModal");
     postToDeleteId = null;
@@ -2365,7 +2365,7 @@ $("userPreviewViewPostsBtn")?.addEventListener("click", () => {
   closeModal("notificationModal");
   if (!targetUsername) return;
 
-  if (activeProfileTab !== "my") switchProfileTab("my");
+  if (activeProfileTab) switchProfileTab(null);
 
   const searchInput = $("feedSearchInput");
   if (searchInput) searchInput.value = targetUsername;
@@ -2543,7 +2543,7 @@ function renderNotificationList() {
       closeModal("notificationModal");
 
       if (notif.post_id) {
-        if (activeProfileTab !== "my") switchProfileTab("my");
+        if (activeProfileTab) switchProfileTab(null);
 
         setTimeout(() => {
           const postCard = document.querySelector(`.post-card[data-post-id="${notif.post_id}"]`);
@@ -2684,24 +2684,19 @@ function updateProfileBadges() {
 }
 
 function switchProfileTab(tabName) {
-  activeProfileTab = tabName;
-  const tabMy = $("tabMyPostsBtn");
+  activeProfileTab = tabName || null;
   const tabSaved = $("tabSavedPostsBtn");
   const tabHidden = $("tabHiddenPostsBtn");
   const tabPanel = $("profileTabPanel");
 
-  tabMy?.classList.toggle("is-active", tabName === "my");
-  tabMy?.setAttribute("aria-selected", tabName === "my" ? "true" : "false");
+  tabSaved?.classList.toggle("is-active", activeProfileTab === "saved");
+  tabSaved?.setAttribute("aria-selected", activeProfileTab === "saved" ? "true" : "false");
 
-  tabSaved?.classList.toggle("is-active", tabName === "saved");
-  tabSaved?.setAttribute("aria-selected", tabName === "saved" ? "true" : "false");
+  tabHidden?.classList.toggle("is-active", activeProfileTab === "hidden");
+  tabHidden?.setAttribute("aria-selected", activeProfileTab === "hidden" ? "true" : "false");
 
-  tabHidden?.classList.toggle("is-active", tabName === "hidden");
-  tabHidden?.setAttribute("aria-selected", tabName === "hidden" ? "true" : "false");
-
-  if (tabName === "my") {
+  if (!activeProfileTab) {
     if (tabPanel) tabPanel.hidden = true;
-    renderFilteredFeed();
   } else {
     if (tabPanel) tabPanel.hidden = false;
     renderProfileTabContent();
@@ -2742,9 +2737,8 @@ function renderProfileTabContent() {
   });
 }
 
-$("tabMyPostsBtn")?.addEventListener("click", () => switchProfileTab("my"));
-$("tabSavedPostsBtn")?.addEventListener("click", () => switchProfileTab("saved"));
-$("tabHiddenPostsBtn")?.addEventListener("click", () => switchProfileTab("hidden"));
+$("tabSavedPostsBtn")?.addEventListener("click", () => switchProfileTab(activeProfileTab === "saved" ? null : "saved"));
+$("tabHiddenPostsBtn")?.addEventListener("click", () => switchProfileTab(activeProfileTab === "hidden" ? null : "hidden"));
 
 /* ==========================================================================
    12. FITUR FOLLOW, PENGIKUT & MUTUALAN REAL-TIME
