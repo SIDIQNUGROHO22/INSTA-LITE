@@ -209,9 +209,18 @@
           </button>
         </div>
 
-        <!-- Tab Interaksi Profil: Tersimpan & Disembunyikan -->
+        <!-- Tab Interaksi Profil: Postingan Saya, Tersimpan, Disembunyikan -->
         <div class="profile-tabs-wrapper">
           <div class="profile-tabs-nav" role="tablist">
+            <button id="tabMyPostsBtn" class="profile-tab-btn is-active" type="button" role="tab" aria-selected="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="14" y="14" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+              </svg>
+              <span>Postingan Saya</span>
+            </button>
             <button id="tabSavedPostsBtn" class="profile-tab-btn" type="button" role="tab" aria-selected="false">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
@@ -908,6 +917,57 @@
     </div>
   </div>
 
+  <!-- Navigasi Tab Bawah (Mobile Full-Width & Desktop Docked Pill) -->
+  <nav id="bottomTabNav" class="bottom-tab-nav" aria-label="Menu tab bawah" hidden>
+    <div class="bottom-tab-list" role="tablist">
+      <button id="bottomTabHome" class="bottom-tab-btn is-active" type="button" data-bottom-tab="home" role="tab" aria-selected="true">
+        <span class="bottom-tab-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"></path>
+          </svg>
+        </span>
+        <span class="bottom-tab-label">Beranda</span>
+      </button>
+
+      <button id="bottomTabSearch" class="bottom-tab-btn" type="button" data-bottom-tab="search" role="tab" aria-selected="false">
+        <span class="bottom-tab-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </span>
+        <span class="bottom-tab-label">Pencarian</span>
+      </button>
+
+      <button id="bottomTabPost" class="bottom-tab-btn bottom-tab-create" type="button" data-bottom-tab="post" role="tab" aria-selected="false">
+        <span class="bottom-tab-icon bottom-tab-create-icon" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </span>
+        <span class="bottom-tab-label">Posting</span>
+      </button>
+
+      <button id="bottomTabMutual" class="bottom-tab-btn" type="button" data-bottom-tab="mutual" role="tab" aria-selected="false">
+        <span class="bottom-tab-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+        </span>
+        <span class="bottom-tab-label">Mutualan</span>
+      </button>
+
+      <button id="bottomTabProfile" class="bottom-tab-btn" type="button" data-bottom-tab="profile" role="tab" aria-selected="false">
+        <span id="bottomTabAvatar" class="avatar-mini bottom-tab-avatar" aria-hidden="true">U</span>
+        <span class="bottom-tab-label">Profil</span>
+      </button>
+    </div>
+  </nav>
+
   <!-- Footer Modern -->
   <footer class="footer">
     <div class="footer-content">
@@ -916,6 +976,6 @@
   </footer>
 
   <!-- Script Modul Utama (Frontend Entry) -->
-  <script type="module" src="frontend/app.js?v=17"></script>
+  <script type="module" src="frontend/app.js?v=16"></script>
 </body>
 </html>

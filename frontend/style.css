@@ -2335,35 +2335,32 @@ input:focus + .input-svg,
 }
 
 .profile-tabs-nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: 4px;
-  padding: 4px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
   background: rgba(226, 232, 240, 0.55);
   border: 1px solid rgba(255, 255, 255, 0.75);
-  border-radius: 9px;
+  border-radius: 8px;
   margin-bottom: 0;
 }
 
 .profile-tab-btn {
-  flex: 1 1 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  padding: 5px 7px;
-  border-radius: 6px;
+  padding: 4px 5px;
+  border-radius: 5px;
   font-size: 10.5px;
   font-weight: 600;
-  line-height: 1.25;
   color: var(--text-subtle);
   background: transparent;
   border: none;
   cursor: pointer;
   transition: var(--transition-fast);
   white-space: nowrap;
-  max-width: 100%;
+  min-width: 0;
 }
 
 .profile-tab-btn svg {
@@ -2402,46 +2399,7 @@ input:focus + .input-svg,
 }
 
 .profile-tab-panel {
-  margin-top: 10px;
-}
-
-.profile-tab-panel .empty-feed-card {
-  text-align: center;
-  padding: 16px 12px;
-  border-radius: 10px;
-  background: rgba(248, 250, 252, 0.85);
-  border: 1px dashed rgba(148, 163, 184, 0.45);
-}
-
-.profile-tab-panel .empty-icon-circle {
-  width: 44px;
-  height: 44px;
-  margin: 0 auto 8px;
-  border-radius: var(--radius-full);
-  background: rgba(37, 99, 235, 0.08);
-  color: var(--primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.profile-tab-panel .empty-icon-circle svg {
-  width: 22px;
-  height: 22px;
-}
-
-.profile-tab-panel .empty-feed-card h4 {
-  margin: 0 0 4px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text-main);
-}
-
-.profile-tab-panel .empty-feed-card p {
-  margin: 0;
-  font-size: 11.5px;
-  line-height: 1.45;
-  color: var(--text-subtle);
+  margin-top: 12px;
 }
 
 .btn-unhide-post {
@@ -3308,6 +3266,144 @@ input:focus + .input-svg,
 }
 
 /* ==========================================================================
+   12B. Bottom Tab Navigation (Beranda, Pencarian, Posting, Mutualan, Profil)
+   ========================================================================== */
+body.has-bottom-nav {
+  padding-bottom: calc(64px + env(safe-area-inset-bottom));
+}
+
+.bottom-tab-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 90;
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border-top: 1px solid rgba(226, 232, 240, 0.85);
+  box-shadow: 0 -6px 24px -6px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  padding: 4px calc(8px + env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
+}
+
+.bottom-tab-list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+  gap: 2px;
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+.bottom-tab-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px 2px 3px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-subtle);
+  font-family: inherit;
+  cursor: pointer;
+  transition: var(--transition-fast);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bottom-tab-btn:hover {
+  color: var(--text-main);
+  background: rgba(37, 99, 235, 0.06);
+}
+
+.bottom-tab-btn:active {
+  transform: scale(0.95);
+}
+
+.bottom-tab-btn.is-active {
+  color: var(--primary);
+}
+
+.bottom-tab-btn.is-active::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 22px;
+  height: 2.5px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(90deg, #2563eb, #7c3aed);
+}
+
+.bottom-tab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-xs);
+  transition: var(--transition-fast);
+}
+
+.bottom-tab-btn.is-active .bottom-tab-icon {
+  transform: translateY(-1px);
+}
+
+.bottom-tab-create-icon {
+  width: 34px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.3);
+}
+
+.bottom-tab-create.is-active .bottom-tab-create-icon {
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45);
+}
+
+.bottom-tab-avatar {
+  width: 23px;
+  height: 23px;
+  font-size: 10px;
+  border: 1.5px solid transparent;
+  transition: var(--transition-fast);
+}
+
+.bottom-tab-btn.is-active .bottom-tab-avatar {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
+}
+
+.bottom-tab-label {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.bottom-tab-btn.is-active .bottom-tab-label {
+  font-weight: 700;
+}
+
+.search-controls-highlight {
+  border-color: rgba(37, 99, 235, 0.6) !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16), var(--shadow-md) !important;
+}
+
+.profile-card-highlight {
+  border-color: rgba(37, 99, 235, 0.55) !important;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14), var(--shadow-md) !important;
+}
+
+/* ==========================================================================
    13. Sistem Responsif Multi-Device (Mobile, Tablet, Laptop & Wide Desktop)
    ========================================================================== */
 
@@ -3335,6 +3431,32 @@ input:focus + .input-svg,
 
 /* Laptop / Desktop Kecil & Tablet Besar (>= 1024px): iPad Pro (1024x1366), Laptop 13-14" */
 @media (min-width: 1024px) {
+  body.has-bottom-nav {
+    padding-bottom: 72px;
+  }
+
+  .bottom-tab-nav {
+    left: 50%;
+    right: auto;
+    bottom: 12px;
+    transform: translateX(-50%);
+    width: min(calc(100% - 32px), 440px);
+    border-radius: var(--radius-full);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    padding: 5px 10px;
+    box-shadow: 0 14px 36px -8px rgba(15, 23, 42, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+
+  .bottom-tab-btn {
+    border-radius: var(--radius-full);
+    padding: 5px 4px;
+  }
+
+  .bottom-tab-btn.is-active::after {
+    top: auto;
+    bottom: 1px;
+    width: 18px;
+  }
   .nav-content {
     width: min(100% - 48px, 780px);
   }
@@ -3351,7 +3473,7 @@ input:focus + .input-svg,
 
   .app-section {
     display: grid;
-    grid-template-columns: 305px minmax(0, 1fr);
+    grid-template-columns: 285px minmax(0, 1fr);
     gap: 14px;
     align-items: start;
   }
@@ -3375,10 +3497,6 @@ input:focus + .input-svg,
     margin-bottom: 0;
   }
 
-  .app-sidebar > .card {
-    flex-shrink: 0;
-  }
-
   .feed-section {
     grid-column: 2;
     min-width: 0;
@@ -3397,19 +3515,18 @@ input:focus + .input-svg,
   }
 
   .profile-tabs-nav {
-    gap: 2px;
-    padding: 3px;
+    gap: 3px;
   }
 
   .profile-tab-btn {
-    padding: 5px 4px;
-    font-size: 9px;
+    padding: 4px 3px;
+    font-size: 9.5px;
     gap: 3px;
   }
 
   .profile-tab-btn svg {
-    width: 10.5px;
-    height: 10.5px;
+    width: 11px;
+    height: 11px;
   }
 }
 
@@ -3424,7 +3541,7 @@ input:focus + .input-svg,
   }
 
   .app-section {
-    grid-template-columns: 305px minmax(0, 1fr);
+    grid-template-columns: 285px minmax(0, 1fr);
     gap: 16px;
   }
 }
@@ -3440,7 +3557,7 @@ input:focus + .input-svg,
   }
 
   .app-section {
-    grid-template-columns: 310px minmax(0, 1fr);
+    grid-template-columns: 290px minmax(0, 1fr);
     gap: 18px;
   }
 
@@ -3454,6 +3571,24 @@ input:focus + .input-svg,
 @media (max-width: 1024px) {
   body {
     background-attachment: scroll;
+  }
+}
+
+/* Tablet & Mobile (< 1024px): Tab bawah mengontrol section aktif agar ringkas & tidak perlu scroll jauh */
+@media (max-width: 1023px) {
+  .app-section[data-mobile-view="home"] .app-sidebar,
+  .app-section[data-mobile-view="search"] .app-sidebar {
+    display: none;
+  }
+
+  .app-section[data-mobile-view="post"] .profile-card,
+  .app-section[data-mobile-view="post"] .feed-section {
+    display: none;
+  }
+
+  .app-section[data-mobile-view="profile"] #createPostCard,
+  .app-section[data-mobile-view="profile"] .feed-section {
+    display: none;
   }
 }
 
@@ -3645,7 +3780,7 @@ input:focus + .input-svg,
   }
 
   .profile-tab-btn {
-    padding: 5px 6px;
+    padding: 4px 3px;
     font-size: 9.5px;
     gap: 3px;
   }
@@ -3823,6 +3958,10 @@ input:focus + .input-svg,
 
   .modal-card {
     padding: 11px 10px;
+  }
+
+  .bottom-tab-label {
+    font-size: 9.5px;
   }
 
   .footer {

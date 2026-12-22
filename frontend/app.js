@@ -30,7 +30,7 @@ import {
   followUser,
   unfollowUser,
   fetchFollowerCount
-} from "../backend/profileService.js?v=2";
+} from "../backend/profileService.js";
 import {
   loadFeedAndInteractionsData,
   createPostRecord,
@@ -144,7 +144,9 @@ let feedSortCriteria = "newest";
 let feedScopeFilter = "all"; // "all" | "following" | "mutual"
 
 // State Interaksi Sosial, Notifikasi, Bookmark, Hide & Mutualan
-let activeProfileTab = null; // null | "saved" | "hidden"
+let activeProfileTab = "my"; // "my" | "saved" | "hidden"
+let activeBottomTab = "home"; // "home" | "search" | "post" | "mutual" | "profile"
+let lastPageBottomTab = "home"; // "home" | "search" | "post" | "profile"
 let userBookmarksSet = new Set();
 let userHiddenPostsSet = new Set();
 let userFollowingSet = new Set();
@@ -210,6 +212,9 @@ initModalDismissHandlers(modal => {
     activeCommentPost = null;
     clearActiveReplyTarget();
     closeAllMentionDropdowns();
+  }
+  if (modal.id === "connectionsModal" && activeBottomTab === "mutual") {
+    updateBottomTabBarUI(lastPageBottomTab);
   }
 });
 
@@ -601,7 +606,13 @@ function resetAppToLoggedOut() {
     btn.setAttribute("aria-selected", isAll ? "true" : "false");
   });
 
-  switchProfileTab(null);
+  switchProfileTab("my");
+  activeBottomTab = "home";
+  lastPageBottomTab = "home";
+  updateBottomTabBarUI("home");
+  if ($("bottomTabNav")) $("bottomTabNav").hidden = true;
+  document.body.classList.remove("has-bottom-nav");
+  $("appSection")?.removeAttribute("data-mobile-view");
   $("navUserMenu").hidden = true;
   $("appSection").hidden = true;
   $("authSection").hidden = false;
@@ -610,6 +621,7 @@ function resetAppToLoggedOut() {
   $("profileBioText").textContent = "";
   $("profileAvatar").textContent = "U";
   $("navAvatar").textContent = "U";
+  if ($("bottomTabAvatar")) $("bottomTabAvatar").textContent = "U";
   $("feed").replaceChildren();
 }
 
@@ -627,6 +639,7 @@ function updateProfileUI(profile) {
 
   renderAvatarElement($("profileAvatar"), profile.photo_url, initial, username);
   renderAvatarElement($("navAvatar"), profile.photo_url, initial, username);
+  renderAvatarElement($("bottomTabAvatar"), profile.photo_url, initial, username);
   $("navUsername").textContent = username;
 
   if (currentUser) {
@@ -658,6 +671,9 @@ async function handleSignedInSession(user, preferredUsername = "") {
     $("authSection").hidden = true;
     $("appSection").hidden = false;
     $("navUserMenu").hidden = false;
+    if ($("bottomTabNav")) $("bottomTabNav").hidden = false;
+    document.body.classList.add("has-bottom-nav");
+    setActiveBottomTab("home", { skipScroll: true });
 
     await Promise.all([
       loadFeedAndInteractions(),
@@ -966,16 +982,9 @@ $("removeMediaBtn")?.addEventListener("click", () => {
   if (previewBox) previewBox.hidden = true;
 });
 
-$("navCreateBtn")?.addEventListener("click", () => {
-  const card = $("createPostCard");
-  if (card) {
-    card.scrollIntoView({ behavior: "smooth" });
-    $("caption")?.focus();
-  }
-});
-
-$("navDashboardBtn")?.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
-$("navProfileBtn")?.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+$("navCreateBtn")?.addEventListener("click", () => setActiveBottomTab("post"));
+$("navDashboardBtn")?.addEventListener("click", () => setActiveBottomTab("home"));
+$("navProfileBtn")?.addEventListener("click", () => setActiveBottomTab("profile"));
 
 $("postForm")?.addEventListener("submit", async event => {
   event.preventDefault();
@@ -1068,6 +1077,12 @@ $("postForm")?.addEventListener("submit", async event => {
     }
     $("mediaPreviewBox").hidden = true;
     if (progressBox) progressBox.hidden = true;
+
+    if (activeBottomTab === "post") {
+      setActiveBottomTab("home");
+    } else if (shouldShowMyPostsInProfilePanel()) {
+      renderProfileTabContent();
+    }
 
     showToast(mediaUrl ? "Momen Anda berhasil diposting!" : "Postingan teks berhasil dibuat!", "success");
   } catch (error) {
@@ -1470,7 +1485,7 @@ async function loadFeedAndInteractions() {
   updateProfileSocialCounters();
   renderFilteredFeed();
 
-  if (activeProfileTab) {
+  if (activeProfileTab !== "my" || shouldShowMyPostsInProfilePanel()) {
     renderProfileTabContent();
   }
 }
@@ -1621,7 +1636,7 @@ $("confirmDeletePostBtn")?.addEventListener("click", async () => {
     rawFeedPosts = rawFeedPosts.filter(p => p.id !== postToDeleteId);
     updateMyPostsCountBadge();
     renderFilteredFeed();
-    if (activeProfileTab) renderProfileTabContent();
+    if (activeProfileTab !== "my" || shouldShowMyPostsInProfilePanel()) renderProfileTabContent();
 
     closeModal("deletePostModal");
     postToDeleteId = null;
@@ -2365,7 +2380,8 @@ $("userPreviewViewPostsBtn")?.addEventListener("click", () => {
   closeModal("notificationModal");
   if (!targetUsername) return;
 
-  if (activeProfileTab) switchProfileTab(null);
+  if (activeProfileTab !== "my") switchProfileTab("my");
+  setActiveBottomTab("home", { skipScroll: true });
 
   const searchInput = $("feedSearchInput");
   if (searchInput) searchInput.value = targetUsername;
@@ -2543,7 +2559,8 @@ function renderNotificationList() {
       closeModal("notificationModal");
 
       if (notif.post_id) {
-        if (activeProfileTab) switchProfileTab(null);
+        if (activeProfileTab !== "my") switchProfileTab("my");
+        setActiveBottomTab("home", { skipScroll: true });
 
         setTimeout(() => {
           const postCard = document.querySelector(`.post-card[data-post-id="${notif.post_id}"]`);
@@ -2642,7 +2659,7 @@ async function hidePostFromFeed(postId) {
     updateProfileBadges();
     showToast("Postingan disembunyikan dari feed Anda.", "info");
     renderFilteredFeed();
-    if (activeProfileTab === "hidden") renderProfileTabContent();
+    if (activeProfileTab === "hidden" || shouldShowMyPostsInProfilePanel()) renderProfileTabContent();
   } catch (error) {
     console.error("Hide post error:", error);
     showToast("Gagal menyembunyikan postingan: " + error.message, "error");
@@ -2661,7 +2678,7 @@ async function unhidePostFromFeed(postId) {
     updateProfileBadges();
     showToast("Postingan berhasil ditampilkan kembali di feed.", "success");
     renderFilteredFeed();
-    if (activeProfileTab === "hidden") renderProfileTabContent();
+    if (activeProfileTab === "hidden" || shouldShowMyPostsInProfilePanel()) renderProfileTabContent();
   } catch (error) {
     console.error("Unhide post error:", error);
     showToast("Gagal mengembalikan postingan: " + error.message, "error");
@@ -2683,23 +2700,135 @@ function updateProfileBadges() {
   }
 }
 
+function isCompactViewport() {
+  return window.innerWidth < 1024;
+}
+
+function shouldShowMyPostsInProfilePanel() {
+  return isCompactViewport() && activeBottomTab === "profile";
+}
+
+function updateBottomTabBarUI(tabName) {
+  activeBottomTab = tabName;
+  document.querySelectorAll(".bottom-tab-btn").forEach(btn => {
+    const isMatch = btn.dataset.bottomTab === tabName;
+    btn.classList.toggle("is-active", isMatch);
+    btn.setAttribute("aria-selected", isMatch ? "true" : "false");
+  });
+}
+
+function pulseTemporaryHighlight(el, className, durationMs = 1200) {
+  if (!el) return;
+  el.classList.remove(className);
+  void el.offsetWidth;
+  el.classList.add(className);
+  setTimeout(() => el.classList.remove(className), durationMs);
+}
+
+function setActiveBottomTab(tabName, options = {}) {
+  const validTabs = new Set(["home", "search", "post", "mutual", "profile"]);
+  const target = validTabs.has(tabName) ? tabName : "home";
+
+  if (target === "mutual") {
+    updateBottomTabBarUI("mutual");
+    openConnectionsModal(options.connectionsTab || "mutual");
+    return;
+  }
+
+  lastPageBottomTab = target;
+  updateBottomTabBarUI(target);
+
+  const appSection = $("appSection");
+  if (appSection) {
+    appSection.dataset.mobileView = target;
+  }
+
+  syncProfileTabPanelForViewport();
+
+  if (options.skipScroll) return;
+
+  if (target === "home") {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else if (target === "search") {
+    const searchInput = $("feedSearchInput");
+    const controlsCard = document.querySelector(".feed-controls-card");
+    if (controlsCard) {
+      if (isCompactViewport()) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        controlsCard.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      pulseTemporaryHighlight(controlsCard, "search-controls-highlight");
+    }
+    setTimeout(() => searchInput?.focus(), 140);
+  } else if (target === "post") {
+    const createCard = $("createPostCard");
+    if (createCard) {
+      if (isCompactViewport()) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        createCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+    setTimeout(() => $("caption")?.focus(), 160);
+  } else if (target === "profile") {
+    const profileCard = document.querySelector(".profile-card");
+    if (profileCard) {
+      if (isCompactViewport()) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        const sidebar = document.querySelector(".app-sidebar");
+        if (sidebar) sidebar.scrollTo({ top: 0, behavior: "smooth" });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        pulseTemporaryHighlight(profileCard, "profile-card-highlight");
+      }
+    }
+  }
+}
+
+function syncProfileTabPanelForViewport() {
+  const tabPanel = $("profileTabPanel");
+  if (!tabPanel) return;
+  const showPanel = activeProfileTab !== "my" || shouldShowMyPostsInProfilePanel();
+  tabPanel.hidden = !showPanel;
+  if (showPanel && currentUser) {
+    renderProfileTabContent();
+  }
+}
+
+document.querySelectorAll(".bottom-tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    setActiveBottomTab(btn.dataset.bottomTab || "home");
+  });
+});
+
+window.addEventListener("resize", () => {
+  if (!currentUser) return;
+  syncProfileTabPanelForViewport();
+});
+
 function switchProfileTab(tabName) {
-  activeProfileTab = tabName || null;
+  activeProfileTab = tabName;
+  const tabMy = $("tabMyPostsBtn");
   const tabSaved = $("tabSavedPostsBtn");
   const tabHidden = $("tabHiddenPostsBtn");
   const tabPanel = $("profileTabPanel");
 
-  tabSaved?.classList.toggle("is-active", activeProfileTab === "saved");
-  tabSaved?.setAttribute("aria-selected", activeProfileTab === "saved" ? "true" : "false");
+  tabMy?.classList.toggle("is-active", tabName === "my");
+  tabMy?.setAttribute("aria-selected", tabName === "my" ? "true" : "false");
 
-  tabHidden?.classList.toggle("is-active", activeProfileTab === "hidden");
-  tabHidden?.setAttribute("aria-selected", activeProfileTab === "hidden" ? "true" : "false");
+  tabSaved?.classList.toggle("is-active", tabName === "saved");
+  tabSaved?.setAttribute("aria-selected", tabName === "saved" ? "true" : "false");
 
-  if (!activeProfileTab) {
-    if (tabPanel) tabPanel.hidden = true;
-  } else {
-    if (tabPanel) tabPanel.hidden = false;
+  tabHidden?.classList.toggle("is-active", tabName === "hidden");
+  tabHidden?.setAttribute("aria-selected", tabName === "hidden" ? "true" : "false");
+
+  const showPanel = tabName !== "my" || shouldShowMyPostsInProfilePanel();
+  if (tabPanel) tabPanel.hidden = !showPanel;
+  if (showPanel) {
     renderProfileTabContent();
+  } else {
+    renderFilteredFeed();
   }
 }
 
@@ -2719,6 +2848,10 @@ function renderProfileTabContent() {
     targetPosts = rawFeedPosts.filter(p => userHiddenPostsSet.has(p.id));
     if (emptyTitle) emptyTitle.textContent = "Tidak Ada Postingan Disembunyikan";
     if (emptyDesc) emptyDesc.textContent = "Postingan yang Anda sembunyikan dari feed akan muncul di sini dan dapat dikembalikan kapan saja.";
+  } else {
+    targetPosts = rawFeedPosts.filter(p => p.user_id === currentUser?.id && !userHiddenPostsSet.has(p.id));
+    if (emptyTitle) emptyTitle.textContent = "Belum Ada Postingan";
+    if (emptyDesc) emptyDesc.textContent = "Postingan yang Anda bagikan akan tampil di sini.";
   }
 
   if (targetPosts.length === 0) {
@@ -2737,8 +2870,9 @@ function renderProfileTabContent() {
   });
 }
 
-$("tabSavedPostsBtn")?.addEventListener("click", () => switchProfileTab(activeProfileTab === "saved" ? null : "saved"));
-$("tabHiddenPostsBtn")?.addEventListener("click", () => switchProfileTab(activeProfileTab === "hidden" ? null : "hidden"));
+$("tabMyPostsBtn")?.addEventListener("click", () => switchProfileTab("my"));
+$("tabSavedPostsBtn")?.addEventListener("click", () => switchProfileTab("saved"));
+$("tabHiddenPostsBtn")?.addEventListener("click", () => switchProfileTab("hidden"));
 
 /* ==========================================================================
    12. FITUR FOLLOW, PENGIKUT & MUTUALAN REAL-TIME
@@ -3107,9 +3241,18 @@ function openConnectionsModal(tabName = "mutual") {
   switchConnectionsTab(tabName);
 }
 
-$("profileFollowersBtn")?.addEventListener("click", () => openConnectionsModal("followers"));
-$("profileFollowingBtn")?.addEventListener("click", () => openConnectionsModal("following"));
-$("openDiscoverUsersBtn")?.addEventListener("click", () => openConnectionsModal("discover"));
+$("profileFollowersBtn")?.addEventListener("click", () => {
+  updateBottomTabBarUI("mutual");
+  openConnectionsModal("followers");
+});
+$("profileFollowingBtn")?.addEventListener("click", () => {
+  updateBottomTabBarUI("mutual");
+  openConnectionsModal("following");
+});
+$("openDiscoverUsersBtn")?.addEventListener("click", () => {
+  updateBottomTabBarUI("mutual");
+  openConnectionsModal("discover");
+});
 
 document.querySelectorAll(".connections-tab-btn").forEach(btn => {
   btn.addEventListener("click", () => {
