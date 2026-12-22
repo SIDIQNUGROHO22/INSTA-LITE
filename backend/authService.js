@@ -133,5 +133,11 @@ export async function deleteUserAccountWithCleanup({ userId, email, password, pr
   const { error: rpcErr } = await supabase.rpc("delete_user_self");
   if (rpcErr) throw rpcErr;
 
-  await supabase.auth.signOut().catch(() => {});
+  try {
+    for (const key of Object.keys(window.localStorage)) {
+      if (/^sb-.*-auth-token/i.test(key)) {
+        window.localStorage.removeItem(key);
+      }
+    }
+  } catch (_) {}
 }

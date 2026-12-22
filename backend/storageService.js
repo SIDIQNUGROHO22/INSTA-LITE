@@ -261,7 +261,7 @@ export async function uploadMediaAsset(userId, file, { isProfilePhoto = false, o
     }
     throw new Error(
       uploadError.message.includes("Bucket not found")
-        ? `Bucket "${bucket}" belum dibuat. Jalankan backend/supabase_schema.sql di SQL Editor Supabase.`
+        ? "Penyimpanan media sedang tidak tersedia. Silakan coba lagi nanti."
         : uploadError.message
     );
   }

@@ -146,7 +146,7 @@ export async function createPostComment({
     const msg = String(error.message || "");
     if (parentCommentId && /parent_comment_id|PGRST204/i.test(`${error.code || ""} ${msg}`)) {
       throw new Error(
-        "Kolom balasan komentar (parent_comment_id) belum ada di Supabase. Jalankan backend/comments_reply_migration.sql di Supabase SQL Editor."
+        "Fitur balasan komentar sedang disiapkan. Silakan coba beberapa saat lagi."
       );
     }
     throw error;

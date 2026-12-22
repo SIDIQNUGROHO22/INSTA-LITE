@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="frontend/style.css?v=29">
+  <link rel="stylesheet" href="frontend/style.css?v=30">
 </head>
 <body>
   <!-- Container Toast Notifikasi -->
@@ -30,28 +30,12 @@
         <span class="brand-text">InstaLite</span>
       </a>
 
-      <!-- Aksi Cepat Top Bar (Mobile / Tablet saat Login) -->
-      <nav id="navUserMenu" class="nav-user-menu" aria-label="Aksi cepat" hidden>
-        <button id="navNotificationBtn" class="nav-btn-icon nav-btn-notif" type="button" title="Notifikasi" aria-label="Buka Notifikasi">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-          </svg>
-          <span id="navNotificationBadge" class="nav-notification-badge" hidden>0</span>
-        </button>
-
+      <!-- Aksi Cepat Top Bar (Hanya Pengaturan di Mobile & Tablet < 1024px) -->
+      <nav id="navUserMenu" class="nav-user-menu" aria-label="Pengaturan cepat" hidden>
         <button id="navSettingsBtn" class="nav-btn-icon" type="button" title="Pengaturan" aria-label="Buka Pengaturan">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
-        </button>
-
-        <button id="logoutButton" class="nav-btn-icon nav-btn-logout" type="button" title="Keluar" aria-label="Keluar dari Akun">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-            <polyline points="16 17 21 12 16 7"></polyline>
-            <line x1="21" y1="12" x2="9" y2="12"></line>
           </svg>
         </button>
       </nav>
@@ -60,14 +44,6 @@
 
   <!-- Konten Utama -->
   <main class="app-main-container">
-    <!-- Banner Setup Supabase (Tampil hanya jika konfigurasi belum diisi) -->
-    <div id="supabaseConfigBanner" class="config-banner" hidden>
-      <div class="config-banner-text">
-        <strong>Supabase belum dikonfigurasi:</strong> Buat project gratis di <code>supabase.com</code>, jalankan <code>backend/supabase_schema.sql</code>, lalu isi <code>url</code> &amp; <code>anonKey</code> di <code>backend/supabaseClient.js</code>.
-      </div>
-      <button id="openSupabaseGuideBannerBtn" class="btn-secondary btn-sm" type="button">Lihat Panduan</button>
-    </div>
-
     <!-- ========================================== -->
     <!-- A. PANEL AUTENTIKASI (LOGIN & REGISTER)    -->
     <!-- ========================================== -->
@@ -248,6 +224,20 @@
                 <div id="quickComposeAvatar" class="avatar-mini quick-compose-avatar">U</div>
                 <span class="quick-compose-placeholder">Apa momen menarik hari ini? Bagikan foto atau cerita...</span>
                 <span class="btn-primary btn-sm quick-compose-cta">Buat</span>
+              </div>
+
+              <!-- Pencarian & Filter Feed Beranda -->
+              <div class="feed-search-bar surface-card">
+                <div class="search-input-wrapper">
+                  <svg class="search-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                  <input id="feedSearchInput" type="search" placeholder="Cari postingan atau username di beranda..." autocomplete="off">
+                  <button id="clearFeedSearchBtn" class="clear-search-btn" type="button" aria-label="Bersihkan pencarian" hidden>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                  </button>
+                </div>
               </div>
 
               <!-- Feed Header & Controls -->
@@ -520,12 +510,6 @@
                   <div class="profile-hero-actions">
                     <button id="toggleEditProfileBtn" class="btn-secondary btn-sm" type="button">Edit Profil</button>
                     <button id="openDiscoverUsersBtn" class="btn-secondary btn-sm" type="button">Temukan Orang</button>
-                    <button id="openSettingsFromProfileBtn" class="btn-icon-square" type="button" title="Pengaturan Akun" aria-label="Pengaturan Akun">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="3"></circle>
-                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-                      </svg>
-                    </button>
                   </div>
                 </div>
 
@@ -603,7 +587,7 @@
               <div class="profile-hero-info">
                 <div class="profile-hero-title-row">
                   <h1 id="otherUserUsername" class="profile-hero-username">username</h1>
-                  <span id="otherUserRelationBadge" class="badge-subtle badge-mutual" hidden>Mutualan</span>
+                  <span id="otherUserRelationBadge" class="badge-subtle" hidden>Mengikuti Anda</span>
                 </div>
 
                 <div class="profile-hero-stats">
@@ -613,6 +597,7 @@
                 </div>
 
                 <p id="otherUserBio" class="profile-hero-bio">Belum ada bio.</p>
+                <p id="otherUserMutualContext" class="other-mutual-context" hidden></p>
 
                 <div class="other-profile-actions">
                   <button id="otherUserFollowBtn" class="btn-follow-pill" type="button">+ Ikuti</button>
@@ -714,6 +699,7 @@
                     <input id="settingsConfirmPassword" type="password" placeholder="Ulangi kata sandi baru" minlength="6" autocomplete="new-password" required>
                   </div>
                 </div>
+                <p id="settingsPasswordError" class="field-error-text" hidden></p>
                 <div class="settings-password-actions">
                   <button id="settingsSavePasswordBtn" class="btn-primary btn-sm" type="submit">
                     <span class="btn-text">Perbarui Kata Sandi</span>
@@ -721,7 +707,13 @@
                   </button>
                 </div>
               </form>
+            </div>
 
+            <!-- 4. Danger Zone -->
+            <div id="settingsDangerGroup" class="surface-card settings-group-card settings-group-danger">
+              <div class="settings-group-header">
+                <h2 class="text-danger">Danger Zone</h2>
+              </div>
               <div class="settings-danger-row">
                 <div>
                   <div class="settings-row-label text-danger">Hapus Akun Permanen</div>
@@ -768,6 +760,17 @@
           </svg>
         </span>
         <span class="bottom-tab-label">Posting</span>
+      </button>
+
+      <button id="bottomTabNotif" class="bottom-tab-btn" type="button" data-bottom-tab="notifications" role="tab" aria-selected="false">
+        <span class="bottom-tab-icon bottom-tab-notif-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <span id="bottomTabNotificationBadge" class="bottom-tab-notif-badge" hidden>0</span>
+        </span>
+        <span class="bottom-tab-label">Notifikasi</span>
       </button>
 
       <button id="bottomTabProfile" class="bottom-tab-btn" type="button" data-bottom-tab="profile" role="tab" aria-selected="false">
@@ -947,34 +950,6 @@
           <span class="btn-text">Hapus Akun Selamanya</span>
           <span class="spinner" hidden></span>
         </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal Panduan Konfigurasi Supabase -->
-  <div id="supabaseGuideModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="supabaseGuideModalTitle" hidden>
-    <div class="modal-card modal-large">
-      <div class="modal-header">
-        <div class="modal-icon-circle icon-info">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="12" y1="16" x2="12" y2="12"></line>
-            <line x1="12" y1="8" x2="12.01" y2="8"></line>
-          </svg>
-        </div>
-        <h4 id="supabaseGuideModalTitle">Panduan Setup Supabase</h4>
-        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="supabaseGuideModal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-      </div>
-      <div class="modal-body guide-content">
-        <p>InstaLite menggunakan <strong>Supabase</strong> untuk Auth, Database PostgreSQL Realtime, dan Storage foto &amp; video:</p>
-        <ol class="guide-steps">
-          <li>Buat project gratis di <a href="https://supabase.com" target="_blank" rel="noopener">supabase.com</a>.</li>
-          <li>Buka <strong>SQL Editor</strong>, jalankan <code>backend/supabase_schema.sql</code> dan <code>backend/comments_reply_migration.sql</code>.</li>
-          <li>Salin <strong>Project URL</strong> dan <strong>anon key</strong> ke <code>backend/supabaseClient.js</code>.</li>
-        </ol>
-      </div>
-      <div class="modal-footer">
-        <button id="dismissSupabaseGuideBtn" class="modal-close-btn-bottom btn-primary" type="button" data-close-modal="supabaseGuideModal">Mengerti</button>
       </div>
     </div>
   </div>
@@ -1203,6 +1178,6 @@
   </footer>
 
   <!-- Script Modul Utama -->
-  <script type="module" src="frontend/app.js?v=19"></script>
+  <script type="module" src="frontend/app.js?v=22"></script>
 </body>
 </html>

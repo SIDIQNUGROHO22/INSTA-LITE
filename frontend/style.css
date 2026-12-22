@@ -227,10 +227,11 @@ button, input, select, textarea {
 }
 
 .nav-notification-badge,
-.rail-notif-badge {
+.rail-notif-badge,
+.bottom-tab-notif-badge {
   position: absolute;
   top: -3px;
-  right: -3px;
+  right: -4px;
   min-width: 17px;
   height: 17px;
   padding: 0 4px;
@@ -897,6 +898,11 @@ input.is-invalid {
 .quick-compose-cta {
   pointer-events: none;
   flex-shrink: 0;
+}
+
+.feed-search-bar {
+  padding: 8px 10px;
+  margin-bottom: 10px;
 }
 
 .feed-controls-bar {
@@ -1903,9 +1909,18 @@ input.is-invalid {
 }
 
 .settings-password-form {
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--border-color);
-  margin-bottom: 14px;
+  margin-bottom: 2px;
+}
+
+.settings-group-danger {
+  border-color: var(--danger-border);
+}
+
+.other-mutual-context {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-subtle);
 }
 
 .settings-form-grid {
@@ -2896,7 +2911,7 @@ body.has-bottom-nav {
   left: 50%;
   bottom: calc(10px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  width: min(calc(100% - 20px), 380px);
+  width: min(calc(100% - 16px), 440px);
   z-index: 90;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.28) 100%);
   backdrop-filter: blur(22px) saturate(190%) brightness(1.04);
@@ -2908,6 +2923,13 @@ body.has-bottom-nav {
     inset 0 1.5px 1px rgba(255, 255, 255, 0.92),
     inset 0 -1px 2px rgba(255, 255, 255, 0.35);
   padding: 5px 6px;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+}
+
+body.is-keyboard-open .bottom-tab-nav {
+  transform: translate(-50%, 140%);
+  opacity: 0;
+  pointer-events: none;
 }
 
 .bottom-tab-list {
@@ -2925,6 +2947,7 @@ body.has-bottom-nav {
   justify-content: center;
   gap: 2px;
   min-width: 0;
+  min-height: 44px;
   padding: 5px 2px 4px;
   border: none;
   border-radius: var(--radius-full);
@@ -2933,6 +2956,13 @@ body.has-bottom-nav {
   cursor: pointer;
   transition: var(--transition-fast);
   -webkit-tap-highlight-color: transparent;
+}
+
+.bottom-tab-btn:active,
+.rail-nav-btn:active,
+.post-action-btn:active,
+.grid-post-tile:active {
+  transform: scale(0.96);
 }
 
 .bottom-tab-btn.is-active {
@@ -2944,6 +2974,7 @@ body.has-bottom-nav {
 }
 
 .bottom-tab-icon {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;

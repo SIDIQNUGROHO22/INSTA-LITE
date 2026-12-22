@@ -10,13 +10,13 @@ import {
   updateUserPassword,
   subscribeAuthState,
   deleteUserAccountWithCleanup
-} from "../backend/authService.js";
+} from "../backend/authService.js?v=3";
 import {
   validateMediaFile,
   validateProfilePhotoFile,
   uploadMediaAsset,
   deleteStoragePaths
-} from "../backend/storageService.js";
+} from "../backend/storageService.js?v=2";
 import {
   ensureProfileForUser,
   updateUserProfile,
@@ -46,7 +46,7 @@ import {
   removeBookmark,
   hidePost,
   unhidePost
-} from "../backend/postService.js";
+} from "../backend/postService.js?v=2";
 import {
   fetchUserNotifications,
   createNotification,
@@ -252,22 +252,11 @@ initModalDismissHandlers(modal => {
   }
 });
 
-function checkSupabaseReady() {
-  const ready = hasSupabaseConfig();
-  const banner = $("supabaseConfigBanner");
-  if (banner) banner.hidden = ready;
-  return ready;
-}
-
 function ensureBackendConfigured() {
   if (hasSupabaseConfig()) return true;
-  openModal("supabaseGuideModal");
-  showToast("Isi SUPABASE_CONFIG di backend/supabaseClient.js terlebih dahulu.", "warning");
+  showToast("Layanan autentikasi sedang tidak tersedia. Silakan coba beberapa saat lagi.", "warning");
   return false;
 }
-
-checkSupabaseReady();
-$("openSupabaseGuideBannerBtn")?.addEventListener("click", () => openModal("supabaseGuideModal"));
 
 /* ==========================================================================
    2. AUTENTIKASI: LOGIN, REGISTER & LUPA/RESET KATA SANDI
@@ -669,7 +658,7 @@ function resetAppToLoggedOut() {
   updateProfileSocialCounters();
   updateProfileBadges();
 
-  [$("navNotificationBadge"), $("railNotificationBadge")].forEach(b => {
+  [$("bottomTabNotificationBadge"), $("railNotificationBadge")].forEach(b => {
     if (b) b.hidden = true;
   });
 
@@ -788,7 +777,7 @@ async function handleSignedInSession(user, preferredUsername = "") {
   } catch (error) {
     console.error("Load profile/session error:", error);
     activeSessionUserId = null;
-    showToast("Gagal memuat data Supabase: " + (error.message || "Pastikan backend/supabase_schema.sql sudah dijalankan."), "error");
+    showToast("Gagal memuat data akun: " + (error.message || "Silakan muat ulang halaman."), "error");
   } finally {
     if (skeleton) skeleton.hidden = true;
   }
@@ -949,13 +938,42 @@ document.querySelectorAll(".bottom-tab-btn[data-bottom-tab]").forEach(btn => {
   });
 });
 
-$("navNotificationBtn")?.addEventListener("click", () => navigateToView("notifications"));
 $("navSettingsBtn")?.addEventListener("click", () => navigateToView("settings"));
-$("openSettingsFromProfileBtn")?.addEventListener("click", () => navigateToView("settings"));
 $("settingsEditProfileBtn")?.addEventListener("click", () => $("toggleEditProfileBtn")?.click());
 $("settingsOpenConnectionsBtn")?.addEventListener("click", () => openConnectionsModal("followers"));
 $("settingsLogoutBtn")?.addEventListener("click", () => openModal("logoutModal"));
 $("railLogoutBtn")?.addEventListener("click", () => openModal("logoutModal"));
+
+// Sembunyikan bottom tab dock sementara saat keyboard virtual aktif di layar sentuh
+let mobileViewportBaseHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+function syncMobileKeyboardState(focusedTarget = null) {
+  const activeEl = focusedTarget || document.activeElement;
+  const isEditableTextFocused = Boolean(
+    activeEl &&
+    window.innerWidth < 1024 &&
+    (
+      activeEl.tagName === "TEXTAREA" ||
+      (activeEl.tagName === "INPUT" && !/^(checkbox|radio|range|file|button|submit|reset)$/i.test(activeEl.type || ""))
+    )
+  );
+  const vpHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  if (!isEditableTextFocused) {
+    mobileViewportBaseHeight = vpHeight;
+    document.body.classList.remove("is-keyboard-open");
+    return;
+  }
+  const shrunk = mobileViewportBaseHeight - vpHeight > 140;
+  document.body.classList.toggle("is-keyboard-open", Boolean(shrunk || isEditableTextFocused));
+}
+window.addEventListener("focusin", event => syncMobileKeyboardState(event.target));
+window.addEventListener("focusout", () => setTimeout(() => syncMobileKeyboardState(), 80));
+window.visualViewport?.addEventListener("resize", () => {
+  const h = window.visualViewport.height;
+  if (!document.body.classList.contains("is-keyboard-open") || h > mobileViewportBaseHeight) {
+    mobileViewportBaseHeight = h;
+  }
+  syncMobileKeyboardState();
+});
 
 $("quickComposeTrigger")?.addEventListener("click", openCreatePostView);
 $("quickComposeTrigger")?.addEventListener("keydown", event => {
@@ -1268,18 +1286,32 @@ $("settingsPasswordForm")?.addEventListener("submit", async event => {
 
   const newPwdEl = $("settingsNewPassword");
   const confirmPwdEl = $("settingsConfirmPassword");
+  const errEl = $("settingsPasswordError");
   const newPwd = newPwdEl ? newPwdEl.value : "";
   const confirmPwd = confirmPwdEl ? confirmPwdEl.value : "";
   const btn = $("settingsSavePasswordBtn");
   const spinner = btn?.querySelector(".spinner");
 
+  const showPwdErr = msg => {
+    if (errEl) {
+      errEl.textContent = msg;
+      errEl.hidden = false;
+    }
+    showToast(msg, "warning");
+  };
+
+  if (errEl) {
+    errEl.textContent = "";
+    errEl.hidden = true;
+  }
+
   if (!newPwd || newPwd.length < 6) {
-    showToast("Kata sandi baru minimal harus 6 karakter.", "warning");
+    showPwdErr("Kata sandi baru minimal harus 6 karakter.");
     newPwdEl?.focus();
     return;
   }
   if (newPwd !== confirmPwd) {
-    showToast("Konfirmasi kata sandi baru tidak cocok.", "warning");
+    showPwdErr("Konfirmasi kata sandi baru tidak cocok.");
     confirmPwdEl?.focus();
     return;
   }
@@ -1295,7 +1327,12 @@ $("settingsPasswordForm")?.addEventListener("submit", async event => {
     showToast("Kata sandi berhasil diperbarui!", "success");
   } catch (error) {
     console.error("Change password error:", error);
-    showToast(getAuthErrorMessage(error), "error");
+    const msg = getAuthErrorMessage(error);
+    if (errEl) {
+      errEl.textContent = msg;
+      errEl.hidden = false;
+    }
+    showToast(msg, "error");
   } finally {
     isUpdatingSettingsPwd = false;
     if (btn) btn.disabled = false;
@@ -1980,9 +2017,39 @@ document.querySelectorAll(".feed-scope-btn").forEach(btn => {
   });
 });
 
+let feedSearchTimer = null;
+$("feedSearchInput")?.addEventListener("input", event => {
+  const raw = event.target.value || "";
+  const clearBtn = $("clearFeedSearchBtn");
+  if (clearBtn) clearBtn.hidden = raw.trim().length === 0;
+  clearTimeout(feedSearchTimer);
+  feedSearchTimer = setTimeout(() => {
+    feedSearchKeyword = raw;
+    feedVisibleLimit = FEED_PAGE_SIZE;
+    renderFilteredFeed();
+  }, 150);
+});
+
+$("clearFeedSearchBtn")?.addEventListener("click", () => {
+  const input = $("feedSearchInput");
+  if (input) {
+    input.value = "";
+    input.focus();
+  }
+  const clearBtn = $("clearFeedSearchBtn");
+  if (clearBtn) clearBtn.hidden = true;
+  feedSearchKeyword = "";
+  feedVisibleLimit = FEED_PAGE_SIZE;
+  renderFilteredFeed();
+});
+
 const handleResetFeedFilter = () => {
   const select = $("feedSortSelect");
   if (select) select.value = "newest";
+  const feedInput = $("feedSearchInput");
+  if (feedInput) feedInput.value = "";
+  const clearFeedBtn = $("clearFeedSearchBtn");
+  if (clearFeedBtn) clearFeedBtn.hidden = true;
   feedSearchKeyword = "";
   feedSortCriteria = "newest";
   feedScopeFilter = "all";
@@ -2261,7 +2328,6 @@ $("exploreOpenMutualsBtn")?.addEventListener("click", () => openConnectionsModal
 /* ==========================================================================
    9. LOGOUT, HAPUS POSTINGAN & HAPUS AKUN
    ========================================================================== */
-$("logoutButton")?.addEventListener("click", () => openModal("logoutModal"));
 $("cancelLogoutBtn")?.addEventListener("click", () => closeModal("logoutModal"));
 
 $("confirmLogoutBtn")?.addEventListener("click", async () => {
@@ -2894,10 +2960,10 @@ function attachMentionAutocomplete(textarea, dropdown) {
       btn.append(avatar, meta);
 
       const rel = getFollowRelation(user.id);
-      if (rel.isMutual || rel.isFollowing) {
+      if (rel.isFollowing) {
         const tag = document.createElement("span");
         tag.className = "mention-option-tag";
-        tag.textContent = rel.isMutual ? "Mutual" : "Mengikuti";
+        tag.textContent = "Mengikuti";
         btn.append(tag);
       }
 
@@ -3046,9 +3112,6 @@ function refreshOtherUserRelationUI(userUid) {
     if (targetBanned) {
       relationBadge.textContent = "Akun Diblokir";
       relationBadge.hidden = false;
-    } else if (relation.isMutual) {
-      relationBadge.textContent = "Mutualan";
-      relationBadge.hidden = false;
     } else if (relation.followsMe) {
       relationBadge.textContent = "Mengikuti Anda";
       relationBadge.hidden = false;
@@ -3062,6 +3125,51 @@ function refreshOtherUserRelationUI(userUid) {
     followBtn.dataset.targetUid = userUid;
     followBtn.dataset.targetUsername = otherUserProfileUsername;
     applyFollowButtonUI(followBtn, userUid);
+  }
+}
+
+async function refreshOtherUserMutualContext(targetUid) {
+  const ctxEl = $("otherUserMutualContext");
+  if (!ctxEl || !currentUser || !targetUid || userFollowingSet.size === 0) {
+    if (ctxEl) {
+      ctxEl.hidden = true;
+      ctxEl.textContent = "";
+    }
+    return;
+  }
+
+  try {
+    const rows = await fetchFollowSets(targetUid);
+    if (otherUserProfileUid !== targetUid) return;
+
+    const targetFollowerIds = (rows || [])
+      .filter(r => r.following_id === targetUid && r.follower_id !== currentUser.id)
+      .map(r => r.follower_id);
+    const mutualFollowerIds = targetFollowerIds.filter(fid => userFollowingSet.has(fid));
+
+    if (mutualFollowerIds.length === 0) {
+      ctxEl.hidden = true;
+      ctxEl.textContent = "";
+      return;
+    }
+
+    const firstProfiles = await fetchUsersByIds(mutualFollowerIds.slice(0, 2));
+    if (otherUserProfileUid !== targetUid) return;
+
+    const names = firstProfiles.map(p => p.username).filter(Boolean);
+    const restCount = mutualFollowerIds.length - names.length;
+    if (names.length === 1 && restCount === 0) {
+      ctxEl.textContent = `Diikuti oleh ${names[0]} yang Anda ikuti`;
+    } else if (names.length >= 1 && restCount > 0) {
+      ctxEl.textContent = `Diikuti oleh ${names[0]} dan ${mutualFollowerIds.length - 1} orang lain yang Anda ikuti`;
+    } else if (names.length === 2) {
+      ctxEl.textContent = `Diikuti oleh ${names[0]} dan ${names[1]} yang Anda ikuti`;
+    } else {
+      ctxEl.textContent = `Diikuti oleh ${mutualFollowerIds.length} orang yang Anda ikuti`;
+    }
+    ctxEl.hidden = false;
+  } catch (_) {
+    ctxEl.hidden = true;
   }
 }
 
@@ -3126,6 +3234,11 @@ async function showUserProfilePreview(username) {
     if ($("otherUserFollowingCount")) $("otherUserFollowingCount").innerHTML = `<strong>${followingCount}</strong> Mengikuti`;
 
     refreshOtherUserRelationUI(userUid);
+    if ($("otherUserMutualContext")) {
+      $("otherUserMutualContext").hidden = true;
+      $("otherUserMutualContext").textContent = "";
+    }
+    refreshOtherUserMutualContext(userUid);
     renderOtherUserPostsGrid(userUid);
 
     navigateToView("userProfile");
@@ -3179,7 +3292,7 @@ async function loadNotifications() {
   const unreadCount = rawNotifications.filter(n => !n.read).length;
   const textVal = unreadCount > 99 ? "99+" : String(unreadCount);
 
-  [$("navNotificationBadge"), $("railNotificationBadge")].forEach(badge => {
+  [$("bottomTabNotificationBadge"), $("railNotificationBadge")].forEach(badge => {
     if (!badge) return;
     if (unreadCount > 0) {
       badge.textContent = textVal;
@@ -3471,14 +3584,11 @@ function getFollowRelation(targetUid) {
 }
 
 function getFollowButtonConfig(relation) {
-  if (relation.isMutual) {
-    return { label: "Mutual", extraClass: "is-mutual", title: "Kalian saling mengikuti (klik untuk berhenti mengikuti)" };
-  }
   if (relation.isFollowing) {
     return { label: "Mengikuti", extraClass: "is-following", title: "Berhenti mengikuti" };
   }
   if (relation.followsMe) {
-    return { label: "Ikuti Balik", extraClass: "is-follow-back", title: "Pengguna ini mengikuti Anda — klik untuk mutualan" };
+    return { label: "Ikuti Balik", extraClass: "is-follow-back", title: "Pengguna ini mengikuti Anda — klik untuk mengikuti balik" };
   }
   return { label: "+ Ikuti", extraClass: "", title: "Ikuti pengguna ini" };
 }
@@ -3493,7 +3603,7 @@ function applyFollowButtonUI(btn, targetUid) {
   if (targetBanned && !relation.isFollowing) {
     btn.classList.add("is-banned");
     btn.textContent = "Diblokir";
-    btn.title = "Akun ini sedang diblokir oleh Admin dan tidak dapat diajak mutualan";
+    btn.title = "Akun ini sedang diblokir oleh Admin";
     btn.disabled = true;
     return;
   }
@@ -3554,7 +3664,7 @@ async function toggleFollowUser(targetUid, targetUsername = "Pengguna") {
     }
     if (cachedTarget?.is_banned) {
       updateFollowButtonsInDom(targetUid);
-      showToast(`Akun ${targetUsername} sedang diblokir oleh Admin dan tidak dapat diajak mutualan.`, "warning");
+      showToast(`Akun ${targetUsername} sedang diblokir oleh Admin dan tidak dapat diikuti.`, "warning");
       return;
     }
   }
@@ -3577,10 +3687,9 @@ async function toggleFollowUser(targetUid, targetUsername = "Pengguna") {
     } else {
       await followUser(currentUser.id, targetUid);
 
-      const becameMutual = followsMe;
       showToast(
-        becameMutual
-          ? `Anda dan ${targetUsername} sekarang mutualan!`
+        followsMe
+          ? `Anda mengikuti balik ${targetUsername}.`
           : `Anda mulai mengikuti ${targetUsername}.`,
         "success"
       );
@@ -3592,8 +3701,8 @@ async function toggleFollowUser(targetUid, targetUsername = "Pengguna") {
         type: "follow",
         postId: null,
         commentId: null,
-        message: becameMutual
-          ? `${currentProfile.username} mengikuti Anda balik! Kalian sekarang mutualan.`
+        message: followsMe
+          ? `${currentProfile.username} mengikuti Anda balik.`
           : `${currentProfile.username} mulai mengikuti Anda.`
       });
     }
