@@ -30,7 +30,7 @@ import {
   followUser,
   unfollowUser,
   fetchFollowerCount
-} from "../backend/profileService.js";
+} from "../backend/profileService.js?v=2";
 import {
   loadFeedAndInteractionsData,
   createPostRecord,
@@ -73,23 +73,18 @@ import {
   initModalDismissHandlers,
   bindPasswordVisibilityToggle,
   resetPasswordFieldState
-} from "./ui.js";
+} from "./ui.js?v=2";
 
-// State Aplikasi Frontend
-let currentUser = null;
-let currentProfile = null;
-let activeSessionUserId = null;
-let isRegister = false;
-let isRegistering = false;
-let isSubmittingPost = false;
-let isUpdatingProfile = false;
-let isDeletingAccount = false;
-let isSendingResetEmail = false;
-let isUpdatingPassword = false;
+/* ==========================================================================
+   STATE APLIKASI FRONTEND
+   ========================================================================== */
 const RECOVERY_STORAGE_KEY = "instalite_pending_recovery";
+const FEED_PAGE_SIZE = 10;
+
 function hasUrlRecoveryParams() {
   return /type=recovery/i.test(window.location.href || "");
 }
+
 let isSigningOutRecovery = false;
 let isPasswordRecoveryMode = hasUrlRecoveryParams();
 if (isPasswordRecoveryMode) {
@@ -129,24 +124,47 @@ function clearRecoveryUrlParams() {
     window.history.replaceState({}, document.title, window.location.pathname);
   }
 }
+
+let currentUser = null;
+let currentProfile = null;
+let activeSessionUserId = null;
+let isRegister = false;
+let isRegistering = false;
+let isSubmittingPost = false;
+let isUpdatingProfile = false;
+let isDeletingAccount = false;
+let isSendingResetEmail = false;
+let isUpdatingPassword = false;
+let isUpdatingSettingsPwd = false;
 let realtimeChannel = null;
 let postToDeleteId = null;
 let selectedMediaObjectUrl = null;
+let activeDetailPostId = null;
 
-// State Foto Profil & Feed Controls
+// Navigasi & Views
+let activeAppView = "home"; // "home" | "explore" | "notifications" | "profile" | "userProfile" | "settings"
+let lastNavViewBeforeModal = "home";
+let previousViewBeforeOtherProfile = "home";
+
+// State Edit Profil & Zoom Crop
 let pendingProfilePhotoFile = null;
 let removeProfilePhotoPending = false;
 let selectedProfilePhotoObjectUrl = null;
+let profilePhotoZoomScale = 1;
+
+// State Feed, Explore & Pagination
 let rawFeedPosts = [];
 const userProfilesCache = new Map();
 let feedSearchKeyword = "";
 let feedSortCriteria = "newest";
 let feedScopeFilter = "all"; // "all" | "following" | "mutual"
+let feedVisibleLimit = FEED_PAGE_SIZE;
+let exploreSearchTimer = null;
+let exploreUsersSeq = 0;
 
 // State Interaksi Sosial, Notifikasi, Bookmark, Hide & Mutualan
 let activeProfileTab = "my"; // "my" | "saved" | "hidden"
-let activeBottomTab = "home"; // "home" | "search" | "post" | "mutual" | "profile"
-let lastPageBottomTab = "home"; // "home" | "search" | "post" | "profile"
+let activeNotifFilter = "all"; // "all" | "unread"
 let userBookmarksSet = new Set();
 let userHiddenPostsSet = new Set();
 let userFollowingSet = new Set();
@@ -156,8 +174,8 @@ let activeCommentPost = null;
 let activeReplyTarget = null;
 let activePostCommentsCache = [];
 const mentionControllers = [];
-const postLikesCache = new Map(); // postId => { count: number, userLiked: boolean }
-const postCommentsCache = new Map(); // postId => { count: number }
+const postLikesCache = new Map();
+const postCommentsCache = new Map();
 const likingPostsSet = new Set();
 const bookmarkingPostsSet = new Set();
 const hidingPostsSet = new Set();
@@ -166,8 +184,8 @@ let activeConnectionsTab = "mutual";
 let connectionsSearchKeyword = "";
 let connectionsSearchTimer = null;
 let connectionsRenderSeq = 0;
-let previewedProfileUid = "";
-let previewedProfileUsername = "";
+let otherUserProfileUid = null;
+let otherUserProfileUsername = "";
 
 /* ==========================================================================
    1. INISIALISASI MODAL DISMISS & SETUP BANNER
@@ -177,9 +195,28 @@ function resetPasswordFormFields() {
   resetPasswordFieldState("confirmResetPassword", "toggleConfirmResetPasswordBtn");
 }
 
+function closeAllPostMenus() {
+  document.querySelectorAll(".post-more-dropdown:not([hidden])").forEach(menu => {
+    menu.hidden = true;
+  });
+}
+
+document.addEventListener("click", event => {
+  if (!event.target.closest(".post-menu-host")) {
+    closeAllPostMenus();
+  }
+});
+
 initModalDismissHandlers(modal => {
   if (modal.id === "deletePostModal") {
     postToDeleteId = null;
+  }
+  if (modal.id === "postDetailModal") {
+    activeDetailPostId = null;
+    $("postDetailBody")?.replaceChildren();
+  }
+  if (modal.id === "createPostModal") {
+    closeAllMentionDropdowns();
   }
   if (modal.id === "deleteAccountModal") {
     const pwdInput = $("deleteAccountPassword");
@@ -213,8 +250,8 @@ initModalDismissHandlers(modal => {
     clearActiveReplyTarget();
     closeAllMentionDropdowns();
   }
-  if (modal.id === "connectionsModal" && activeBottomTab === "mutual") {
-    updateBottomTabBarUI(lastPageBottomTab);
+  if (modal.id === "connectionsModal") {
+    syncNavHighlight(activeAppView === "userProfile" ? lastNavViewBeforeModal : activeAppView);
   }
 });
 
@@ -232,53 +269,72 @@ function ensureBackendConfigured() {
   return false;
 }
 
-$("openSupabaseGuideBannerBtn")?.addEventListener("click", () => openModal("supabaseGuideModal"));
-$("dismissSupabaseGuideBtn")?.addEventListener("click", () => closeModal("supabaseGuideModal"));
-
 checkSupabaseReady();
+$("openSupabaseGuideBannerBtn")?.addEventListener("click", () => openModal("supabaseGuideModal"));
 
 /* ==========================================================================
-   2. SISTEM AUTENTIKASI (MASUK, DAFTAR & LUPA KATA SANDI)
+   2. AUTENTIKASI: LOGIN, REGISTER & LUPA/RESET KATA SANDI
    ========================================================================== */
+function clearAuthInlineError() {
+  const errEl = $("authFormError");
+  if (errEl) {
+    errEl.hidden = true;
+    errEl.textContent = "";
+  }
+  [$("regUsername"), $("email"), $("password")].forEach(el => el?.classList.remove("is-invalid"));
+}
+
+function showAuthInlineError(message, fieldEl = null) {
+  const errEl = $("authFormError");
+  if (errEl) {
+    errEl.textContent = message;
+    errEl.hidden = false;
+  }
+  if (fieldEl) {
+    fieldEl.classList.add("is-invalid");
+    fieldEl.focus();
+  }
+}
+
 function setAuthMode(registerMode) {
   isRegister = registerMode;
-  const tabLogin = $("tabLogin");
-  const tabRegister = $("tabRegister");
+  clearAuthInlineError();
+
   const regGroup = $("registerUsernameGroup");
-  const authTitle = $("authTitle");
-  const authSubtitle = $("authSubtitle");
-  const submitBtnText = $("authSubmit")?.querySelector(".btn-text");
-  const toggleBtn = $("toggleAuth");
   const regInput = $("regUsername");
   const forgotRow = $("forgotPasswordRow");
-  const passwordInput = $("password");
 
-  if (tabLogin) {
-    tabLogin.classList.toggle("active", !isRegister);
-    tabLogin.setAttribute("aria-selected", !isRegister ? "true" : "false");
+  if (regGroup) regGroup.hidden = !registerMode;
+  if (regInput) regInput.required = registerMode;
+  if (forgotRow) forgotRow.hidden = registerMode;
+
+  $("tabLogin")?.classList.toggle("active", !registerMode);
+  $("tabLogin")?.setAttribute("aria-selected", String(!registerMode));
+  $("tabRegister")?.classList.toggle("active", registerMode);
+  $("tabRegister")?.setAttribute("aria-selected", String(registerMode));
+
+  const title = $("authTitle");
+  const subtitle = $("authSubtitle");
+  const submitText = document.querySelector("#authSubmit .btn-text");
+  const toggleBtn = $("toggleAuth");
+
+  if (title) title.textContent = registerMode ? "Buat akun InstaLite" : "Selamat datang di InstaLite";
+  if (subtitle) {
+    subtitle.textContent = registerMode
+      ? "Daftar gratis untuk mulai berbagi momen dan mencari teman baru."
+      : "Masuk untuk berbagi momen dan terhubung dengan teman.";
   }
-  if (tabRegister) {
-    tabRegister.classList.toggle("active", isRegister);
-    tabRegister.setAttribute("aria-selected", isRegister ? "true" : "false");
-  }
-
-  if (regGroup) regGroup.hidden = !isRegister;
-  if (regInput) regInput.required = isRegister;
-  if (forgotRow) forgotRow.hidden = isRegister;
-  if (passwordInput) passwordInput.autocomplete = isRegister ? "new-password" : "current-password";
-
-  if (authTitle) authTitle.textContent = isRegister ? "Buat Akun Baru" : "Selamat datang";
-  if (authSubtitle) authSubtitle.textContent = isRegister
-    ? "Lengkapi data diri Anda untuk mulai berbagi momen."
-    : "Masuk ke akun InstaLite Anda untuk terhubung.";
-
-  if (submitBtnText) submitBtnText.textContent = isRegister ? "Daftar Sekarang" : "Masuk";
+  if (submitText) submitText.textContent = registerMode ? "Daftar Sekarang" : "Masuk";
   if (toggleBtn) {
-    toggleBtn.innerHTML = isRegister
+    toggleBtn.innerHTML = registerMode
       ? `<span class="auth-prompt-text">Sudah punya akun?</span> <strong class="auth-action-text">Masuk</strong>`
       : `<span class="auth-prompt-text">Belum punya akun?</span> <strong class="auth-action-text">Daftar sekarang</strong>`;
   }
 }
+
+[$("regUsername"), $("email"), $("password")].forEach(input => {
+  input?.addEventListener("input", clearAuthInlineError);
+});
 
 $("tabLogin")?.addEventListener("click", () => setAuthMode(false));
 $("tabRegister")?.addEventListener("click", () => setAuthMode(true));
@@ -314,6 +370,8 @@ function checkAuthUrlErrors() {
 bindPasswordVisibilityToggle("password", "togglePasswordVisibility");
 bindPasswordVisibilityToggle("newResetPassword", "toggleNewResetPasswordBtn");
 bindPasswordVisibilityToggle("confirmResetPassword", "toggleConfirmResetPasswordBtn");
+bindPasswordVisibilityToggle("settingsNewPassword", "toggleSettingsNewPasswordBtn");
+bindPasswordVisibilityToggle("settingsConfirmPassword", "toggleSettingsConfirmPasswordBtn");
 checkAuthUrlErrors();
 
 $("forgotPasswordBtn")?.addEventListener("click", () => {
@@ -496,20 +554,37 @@ $("resetPasswordForm")?.addEventListener("submit", async event => {
 $("authForm")?.addEventListener("submit", async event => {
   event.preventDefault();
   if (!ensureBackendConfigured()) return;
+  clearAuthInlineError();
 
-  const email = $("email").value.trim();
-  const password = $("password").value;
+  const emailEl = $("email");
+  const passwordEl = $("password");
   const regUsernameInput = $("regUsername");
+  const email = emailEl ? emailEl.value.trim() : "";
+  const password = passwordEl ? passwordEl.value : "";
   const submitBtn = $("authSubmit");
   const spinner = submitBtn?.querySelector(".spinner");
 
-  if (!email || !password) {
-    showToast("Email dan kata sandi wajib diisi.", "warning");
+  if (isRegister) {
+    const regUsername = regUsernameInput ? regUsernameInput.value.trim() : "";
+    if (!/^[a-zA-Z0-9_.]{3,30}$/.test(regUsername)) {
+      const msg = "Username harus 3–30 karakter: huruf, angka, titik, atau garis bawah.";
+      showAuthInlineError(msg, regUsernameInput);
+      showToast(msg, "warning");
+      return;
+    }
+  }
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    const msg = "Masukkan alamat email yang valid.";
+    showAuthInlineError(msg, emailEl);
+    showToast(msg, "warning");
     return;
   }
 
-  if (password.length < 6) {
-    showToast("Kata sandi minimal harus 6 karakter.", "warning");
+  if (!password || password.length < 6) {
+    const msg = "Kata sandi minimal harus 6 karakter.";
+    showAuthInlineError(msg, passwordEl);
+    showToast(msg, "warning");
     return;
   }
 
@@ -518,18 +593,15 @@ $("authForm")?.addEventListener("submit", async event => {
 
   try {
     if (isRegister) {
-      const regUsername = regUsernameInput ? regUsernameInput.value.trim() : "";
-
-      if (!/^[a-zA-Z0-9_.]{3,30}$/.test(regUsername)) {
-        showToast("Username harus 3–30 karakter: hanya huruf, angka, titik, atau garis bawah.", "warning");
-        return;
-      }
+      const regUsername = regUsernameInput.value.trim();
 
       const { data: available, error: rpcError } = await checkUsernameAvailable(regUsername);
       if (rpcError) {
         console.warn("Cek username RPC error:", rpcError.message);
       } else if (available === false) {
-        showToast(`Username "${regUsername}" sudah digunakan. Silakan pilih username lain.`, "warning");
+        const msg = `Username "${regUsername}" sudah digunakan. Silakan pilih username lain.`;
+        showAuthInlineError(msg, regUsernameInput);
+        showToast(msg, "warning");
         return;
       }
 
@@ -539,7 +611,7 @@ $("authForm")?.addEventListener("submit", async event => {
       if (!data.session) {
         isRegistering = false;
         setAuthMode(false);
-        showToast("Akun dibuat! Cek email untuk konfirmasi sebelum masuk (atau matikan Confirm Email di Supabase Auth).", "info");
+        showToast("Akun dibuat! Cek email untuk konfirmasi sebelum masuk.", "info");
         return;
       }
 
@@ -561,7 +633,9 @@ $("authForm")?.addEventListener("submit", async event => {
   } catch (error) {
     console.error("Auth error detail:", error);
     isRegistering = false;
-    showToast(getAuthErrorMessage(error), "error");
+    const msg = getAuthErrorMessage(error);
+    showAuthInlineError(msg, passwordEl);
+    showToast(msg, "error");
   } finally {
     if (submitBtn) submitBtn.disabled = false;
     if (spinner) spinner.hidden = true;
@@ -569,7 +643,7 @@ $("authForm")?.addEventListener("submit", async event => {
 });
 
 /* ==========================================================================
-   3. MANAJEMEN SESI PENGGUNA, PROFIL & REALTIME CALLBACKS
+   3. MANAJEMEN SESI PENGGUNA, PROFIL & REALTIME
    ========================================================================== */
 function resetAppToLoggedOut() {
   unsubscribeRealtime(realtimeChannel);
@@ -584,7 +658,11 @@ function resetAppToLoggedOut() {
   activeCommentPost = null;
   activeReplyTarget = null;
   activePostCommentsCache = [];
+  activeDetailPostId = null;
+  otherUserProfileUid = null;
+  otherUserProfileUsername = "";
   closeAllMentionDropdowns();
+  closeAllPostMenus();
   userBookmarksSet.clear();
   userHiddenPostsSet.clear();
   userFollowingSet.clear();
@@ -594,34 +672,38 @@ function resetAppToLoggedOut() {
   updateProfileSocialCounters();
   updateProfileBadges();
 
-  const notifBadge = $("navNotificationBadge");
-  if (notifBadge) notifBadge.hidden = true;
+  [$("navNotificationBadge"), $("railNotificationBadge")].forEach(b => {
+    if (b) b.hidden = true;
+  });
 
   feedSearchKeyword = "";
   feedSortCriteria = "newest";
   feedScopeFilter = "all";
+  feedVisibleLimit = FEED_PAGE_SIZE;
   document.querySelectorAll(".feed-scope-btn").forEach(btn => {
     const isAll = btn.dataset.feedScope === "all";
     btn.classList.toggle("is-active", isAll);
     btn.setAttribute("aria-selected", isAll ? "true" : "false");
   });
 
+  activeAppView = "home";
+  lastNavViewBeforeModal = "home";
+  previousViewBeforeOtherProfile = "home";
   switchProfileTab("my");
-  activeBottomTab = "home";
-  lastPageBottomTab = "home";
-  updateBottomTabBarUI("home");
+
+  document.body.classList.remove("is-authenticated", "has-bottom-nav");
   if ($("bottomTabNav")) $("bottomTabNav").hidden = true;
-  document.body.classList.remove("has-bottom-nav");
-  $("appSection")?.removeAttribute("data-mobile-view");
   $("navUserMenu").hidden = true;
   $("appSection").hidden = true;
   $("authSection").hidden = false;
+
   $("profileUsername").textContent = "Pengguna";
   $("profileEmail").textContent = "";
   $("profileBioText").textContent = "";
-  $("profileAvatar").textContent = "U";
-  $("navAvatar").textContent = "U";
-  if ($("bottomTabAvatar")) $("bottomTabAvatar").textContent = "U";
+  ["profileAvatar", "railAvatar", "bottomTabAvatar", "quickComposeAvatar", "rightRailAvatar", "settingsAvatar"].forEach(id => {
+    const el = $(id);
+    if (el) el.textContent = "U";
+  });
   $("feed").replaceChildren();
 }
 
@@ -629,18 +711,25 @@ function updateProfileUI(profile) {
   if (!profile) return;
   const username = profile.username || "Pengguna";
   const initial = username.charAt(0).toUpperCase();
+  const emailText = currentUser?.email || "";
+  const bioText = profile.bio || "Belum ada bio.";
 
   $("profileUsername").textContent = username;
-  $("profileEmail").textContent = currentUser?.email || "";
-  $("profileBioText").textContent = profile.bio || "Belum ada bio.";
+  $("profileEmail").textContent = emailText;
+  $("profileBioText").textContent = bioText;
   $("username").value = username;
   $("bio").value = profile.bio || "";
   $("bioCounter").textContent = `${(profile.bio || "").length}/500`;
 
-  renderAvatarElement($("profileAvatar"), profile.photo_url, initial, username);
-  renderAvatarElement($("navAvatar"), profile.photo_url, initial, username);
-  renderAvatarElement($("bottomTabAvatar"), profile.photo_url, initial, username);
-  $("navUsername").textContent = username;
+  if ($("railUsername")) $("railUsername").textContent = username;
+  if ($("rightRailUsername")) $("rightRailUsername").textContent = username;
+  if ($("settingsUsername")) $("settingsUsername").textContent = username;
+  if ($("settingsEmail")) $("settingsEmail").textContent = emailText || "Tidak tersedia";
+  if ($("settingsBioSnippet")) $("settingsBioSnippet").textContent = bioText;
+
+  ["profileAvatar", "railAvatar", "bottomTabAvatar", "quickComposeAvatar", "rightRailAvatar", "settingsAvatar"].forEach(id => {
+    renderAvatarElement($(id), profile.photo_url, initial, username);
+  });
 
   if (currentUser) {
     userProfilesCache.set(currentUser.id, profile);
@@ -665,6 +754,7 @@ async function handleSignedInSession(user, preferredUsername = "") {
       showToast("Akun Anda sedang dibatasi/diblokir oleh Admin.", "error");
       return;
     }
+
     currentProfile = profile;
     updateProfileUI(profile);
 
@@ -672,13 +762,16 @@ async function handleSignedInSession(user, preferredUsername = "") {
     $("appSection").hidden = false;
     $("navUserMenu").hidden = false;
     if ($("bottomTabNav")) $("bottomTabNav").hidden = false;
-    document.body.classList.add("has-bottom-nav");
-    setActiveBottomTab("home", { skipScroll: true });
+    document.body.classList.add("is-authenticated", "has-bottom-nav");
+
+    navigateToView("home", { skipScroll: true });
 
     await Promise.all([
       loadFeedAndInteractions(),
       loadNotifications()
     ]);
+
+    refreshSuggestedUsers().catch(e => console.warn("Suggestions notice:", e));
 
     unsubscribeRealtime(realtimeChannel);
     realtimeChannel = subscribeUserRealtime(user.id, {
@@ -737,8 +830,159 @@ subscribeAuthState((event, session) => {
 });
 
 /* ==========================================================================
-   4. FORM EDIT PROFIL & UPLOAD FOTO PROFIL
+   4. NAVIGASI SHELL & MULTI-VIEW ROUTING
    ========================================================================== */
+function syncNavHighlight(targetKey) {
+  document.querySelectorAll(".rail-nav-btn[data-nav-view], .rail-nav-btn[data-nav-action]").forEach(btn => {
+    const match = (btn.dataset.navView || btn.dataset.navAction) === targetKey;
+    btn.classList.toggle("is-active", match);
+    if (match) btn.setAttribute("aria-current", "page");
+    else btn.removeAttribute("aria-current");
+  });
+
+  document.querySelectorAll(".bottom-tab-btn[data-bottom-tab]").forEach(btn => {
+    const match = btn.dataset.bottomTab === targetKey;
+    btn.classList.toggle("is-active", match);
+    btn.setAttribute("aria-selected", match ? "true" : "false");
+  });
+}
+
+function navigateToView(viewName, options = {}) {
+  const viewMap = {
+    home: $("viewHome"),
+    explore: $("viewExplore"),
+    notifications: $("viewNotifications"),
+    profile: $("viewProfile"),
+    userProfile: $("viewUserProfile"),
+    settings: $("viewSettings")
+  };
+
+  if (!viewMap[viewName]) return;
+
+  if (viewName !== "userProfile") {
+    lastNavViewBeforeModal = viewName;
+    previousViewBeforeOtherProfile = viewName;
+  }
+
+  activeAppView = viewName;
+  const appSection = $("appSection");
+  if (appSection) appSection.dataset.activeView = viewName;
+
+  Object.entries(viewMap).forEach(([key, section]) => {
+    if (section) section.hidden = key !== viewName;
+  });
+
+  const navHighlight = viewName === "userProfile" ? lastNavViewBeforeModal : viewName;
+  syncNavHighlight(navHighlight);
+
+  if (viewName === "explore") {
+    renderExploreView();
+    if (options.focusSearch) {
+      setTimeout(() => $("exploreSearchInput")?.focus(), 80);
+    }
+  } else if (viewName === "notifications") {
+    renderNotificationList();
+  } else if (viewName === "profile") {
+    renderProfileTabContent();
+  }
+
+  if (!options.skipScroll) {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+}
+
+function openCreatePostModal() {
+  if (!currentUser || !currentProfile) return;
+  closeAllMentionDropdowns();
+  openModal("createPostModal");
+  setTimeout(() => $("caption")?.focus(), 100);
+}
+
+// Desktop Rail & Brand Links
+document.querySelectorAll(".rail-nav-btn[data-nav-view]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const view = btn.dataset.navView || "home";
+    navigateToView(view, { focusSearch: view === "explore" });
+  });
+});
+
+document.querySelectorAll(".rail-nav-btn[data-nav-action]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const action = btn.dataset.navAction;
+    if (action === "create") openCreatePostModal();
+    if (action === "mutual") {
+      syncNavHighlight("mutual");
+      openConnectionsModal("mutual");
+    }
+  });
+});
+
+// Mobile / Tablet Bottom Dock
+document.querySelectorAll(".bottom-tab-btn[data-bottom-tab]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const tab = btn.dataset.bottomTab;
+    if (tab === "create") {
+      openCreatePostModal();
+    } else if (tab === "mutual") {
+      syncNavHighlight("mutual");
+      openConnectionsModal("mutual");
+    } else {
+      navigateToView(tab || "home", { focusSearch: tab === "explore" });
+    }
+  });
+});
+
+// Top Navbar Mobile Controls
+[$("brandLogoLink"), $("railBrandBtn")].forEach(el => {
+  el?.addEventListener("click", event => {
+    event.preventDefault();
+    if (currentUser) navigateToView("home");
+  });
+});
+
+$("navNotificationBtn")?.addEventListener("click", () => navigateToView("notifications"));
+$("navSettingsBtn")?.addEventListener("click", () => navigateToView("settings"));
+$("openSettingsFromProfileBtn")?.addEventListener("click", () => navigateToView("settings"));
+$("settingsEditProfileBtn")?.addEventListener("click", () => $("toggleEditProfileBtn")?.click());
+$("settingsOpenConnectionsBtn")?.addEventListener("click", () => openConnectionsModal("mutual"));
+$("settingsLogoutBtn")?.addEventListener("click", () => openModal("logoutModal"));
+$("railLogoutBtn")?.addEventListener("click", () => openModal("logoutModal"));
+
+$("quickComposeTrigger")?.addEventListener("click", openCreatePostModal);
+$("quickComposeTrigger")?.addEventListener("keydown", event => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    openCreatePostModal();
+  }
+});
+$("emptyCreatePostBtn")?.addEventListener("click", openCreatePostModal);
+
+// Right Rail Shortcuts
+$("rightRailProfileClick")?.addEventListener("click", () => navigateToView("profile"));
+$("rightRailProfileClick")?.addEventListener("keydown", event => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    navigateToView("profile");
+  }
+});
+$("rightRailEditBtn")?.addEventListener("click", () => $("toggleEditProfileBtn")?.click());
+$("rightRailSeeAllBtn")?.addEventListener("click", () => openConnectionsModal("discover"));
+
+/* ==========================================================================
+   5. FORM EDIT PROFIL & ZOOM / CROP FOTO PROFIL
+   ========================================================================== */
+function resetProfileCropControl() {
+  profilePhotoZoomScale = 1;
+  const slider = $("profilePhotoZoomSlider");
+  const valEl = $("profilePhotoZoomVal");
+  const cropBox = $("profilePhotoCropControl");
+  const img = $("editProfileAvatarImg");
+  if (slider) slider.value = "1";
+  if (valEl) valEl.textContent = "1.0x";
+  if (cropBox) cropBox.hidden = true;
+  if (img) img.style.transform = "";
+}
+
 function updateEditProfileAvatarPreview() {
   const previewImg = $("editProfileAvatarImg");
   const initialSpan = $("editProfileAvatarInitial");
@@ -747,17 +991,65 @@ function updateEditProfileAvatarPreview() {
   const initial = currentUsername.charAt(0).toUpperCase();
 
   if (pendingProfilePhotoFile && selectedProfilePhotoObjectUrl) {
-    if (previewImg) { previewImg.src = selectedProfilePhotoObjectUrl; previewImg.hidden = false; }
+    if (previewImg) {
+      previewImg.src = selectedProfilePhotoObjectUrl;
+      previewImg.style.transform = `scale(${profilePhotoZoomScale})`;
+      previewImg.hidden = false;
+    }
     if (initialSpan) initialSpan.hidden = true;
     if (removeBtn) removeBtn.hidden = false;
   } else if (!removeProfilePhotoPending && currentProfile?.photo_url) {
-    if (previewImg) { previewImg.src = currentProfile.photo_url; previewImg.hidden = false; }
+    if (previewImg) {
+      previewImg.src = currentProfile.photo_url;
+      previewImg.style.transform = "";
+      previewImg.hidden = false;
+    }
     if (initialSpan) initialSpan.hidden = true;
     if (removeBtn) removeBtn.hidden = false;
   } else {
-    if (previewImg) { previewImg.src = ""; previewImg.hidden = true; }
-    if (initialSpan) { initialSpan.textContent = initial; initialSpan.hidden = false; }
+    if (previewImg) {
+      previewImg.src = "";
+      previewImg.style.transform = "";
+      previewImg.hidden = true;
+    }
+    if (initialSpan) {
+      initialSpan.textContent = initial;
+      initialSpan.hidden = false;
+    }
     if (removeBtn) removeBtn.hidden = true;
+  }
+}
+
+async function cropProfileImageWithZoom(file, zoom = 1) {
+  if (!file || zoom <= 1.01) return file;
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error("Gagal membaca gambar profil."));
+      image.src = objectUrl;
+    });
+
+    const sw = img.naturalWidth || img.width;
+    const sh = img.naturalHeight || img.height;
+    const baseSide = Math.min(sw, sh);
+    const cropSide = Math.max(1, baseSide / zoom);
+    const sx = (sw - cropSide) / 2;
+    const sy = (sh - cropSide) / 2;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 512;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+
+    ctx.drawImage(img, sx, sy, cropSide, cropSide, 0, 0, 512, 512);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.9));
+    if (!blob) return file;
+    return new File([blob], "avatar.jpg", { type: "image/jpeg" });
+  } finally {
+    URL.revokeObjectURL(objectUrl);
   }
 }
 
@@ -770,6 +1062,7 @@ $("toggleEditProfileBtn")?.addEventListener("click", () => {
 
   pendingProfilePhotoFile = null;
   removeProfilePhotoPending = false;
+  resetProfileCropControl();
   if (selectedProfilePhotoObjectUrl) {
     URL.revokeObjectURL(selectedProfilePhotoObjectUrl);
     selectedProfilePhotoObjectUrl = null;
@@ -777,7 +1070,10 @@ $("toggleEditProfileBtn")?.addEventListener("click", () => {
   const photoInput = $("profilePhotoInput");
   if (photoInput) photoInput.value = "";
   const photoError = $("profilePhotoError");
-  if (photoError) { photoError.textContent = ""; photoError.hidden = true; }
+  if (photoError) {
+    photoError.textContent = "";
+    photoError.hidden = true;
+  }
 
   updateEditProfileAvatarPreview();
   openModal("editProfileModal");
@@ -787,6 +1083,18 @@ $("toggleEditProfileBtn")?.addEventListener("click", () => {
 $("cancelEditProfileBtn")?.addEventListener("click", () => closeModal("editProfileModal"));
 $("pickProfilePhotoBtn")?.addEventListener("click", () => $("profilePhotoInput")?.click());
 
+$("profilePhotoZoomSlider")?.addEventListener("input", event => {
+  const val = Number.parseFloat(event.target.value) || 1;
+  profilePhotoZoomScale = Math.min(2, Math.max(1, val));
+  if ($("profilePhotoZoomVal")) {
+    $("profilePhotoZoomVal").textContent = `${profilePhotoZoomScale.toFixed(1)}x`;
+  }
+  const img = $("editProfileAvatarImg");
+  if (img && !img.hidden) {
+    img.style.transform = `scale(${profilePhotoZoomScale})`;
+  }
+});
+
 $("profilePhotoInput")?.addEventListener("change", event => {
   const file = event.target.files && event.target.files[0];
   const errorEl = $("profilePhotoError");
@@ -794,25 +1102,36 @@ $("profilePhotoInput")?.addEventListener("change", event => {
 
   const validation = validateProfilePhotoFile(file);
   if (!validation.valid) {
-    if (errorEl) { errorEl.textContent = validation.message; errorEl.hidden = false; }
+    if (errorEl) {
+      errorEl.textContent = validation.message;
+      errorEl.hidden = false;
+    }
     showToast(validation.message, "warning");
     event.target.value = "";
     return;
   }
 
-  if (errorEl) { errorEl.textContent = ""; errorEl.hidden = true; }
+  if (errorEl) {
+    errorEl.textContent = "";
+    errorEl.hidden = true;
+  }
   if (selectedProfilePhotoObjectUrl) {
     URL.revokeObjectURL(selectedProfilePhotoObjectUrl);
   }
   selectedProfilePhotoObjectUrl = URL.createObjectURL(file);
   pendingProfilePhotoFile = file;
   removeProfilePhotoPending = false;
+  profilePhotoZoomScale = 1;
+  if ($("profilePhotoZoomSlider")) $("profilePhotoZoomSlider").value = "1";
+  if ($("profilePhotoZoomVal")) $("profilePhotoZoomVal").textContent = "1.0x";
+  if ($("profilePhotoCropControl")) $("profilePhotoCropControl").hidden = false;
   updateEditProfileAvatarPreview();
 });
 
 $("removeProfilePhotoBtn")?.addEventListener("click", () => {
   pendingProfilePhotoFile = null;
   removeProfilePhotoPending = true;
+  resetProfileCropControl();
   const photoInput = $("profilePhotoInput");
   if (photoInput) photoInput.value = "";
   if (selectedProfilePhotoObjectUrl) {
@@ -820,7 +1139,10 @@ $("removeProfilePhotoBtn")?.addEventListener("click", () => {
     selectedProfilePhotoObjectUrl = null;
   }
   const errorEl = $("profilePhotoError");
-  if (errorEl) { errorEl.textContent = ""; errorEl.hidden = true; }
+  if (errorEl) {
+    errorEl.textContent = "";
+    errorEl.hidden = true;
+  }
   updateEditProfileAvatarPreview();
 });
 
@@ -874,7 +1196,8 @@ $("profileForm")?.addEventListener("submit", async event => {
     let newPhotoPath = undefined;
 
     if (pendingProfilePhotoFile) {
-      const uploaded = await uploadMediaAsset(currentUser.id, pendingProfilePhotoFile, { isProfilePhoto: true });
+      const readyFile = await cropProfileImageWithZoom(pendingProfilePhotoFile, profilePhotoZoomScale);
+      const uploaded = await uploadMediaAsset(currentUser.id, readyFile, { isProfilePhoto: true });
       newPhotoUrl = uploaded.url;
       newPhotoPath = uploaded.path;
     } else if (removeProfilePhotoPending) {
@@ -905,12 +1228,14 @@ $("profileForm")?.addEventListener("submit", async event => {
 
     pendingProfilePhotoFile = null;
     removeProfilePhotoPending = false;
+    resetProfileCropControl();
     if (selectedProfilePhotoObjectUrl) {
       URL.revokeObjectURL(selectedProfilePhotoObjectUrl);
       selectedProfilePhotoObjectUrl = null;
     }
 
     renderFilteredFeed();
+    renderProfileTabContent();
     closeModal("editProfileModal");
     showToast("Profil berhasil diperbarui!", "success");
   } catch (error) {
@@ -923,8 +1248,50 @@ $("profileForm")?.addEventListener("submit", async event => {
   }
 });
 
+// Pengaturan Keamanan: Ganti Kata Sandi saat Sudah Masuk
+$("settingsPasswordForm")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!hasSupabaseConfig() || !currentUser || isUpdatingSettingsPwd) return;
+
+  const newPwdEl = $("settingsNewPassword");
+  const confirmPwdEl = $("settingsConfirmPassword");
+  const newPwd = newPwdEl ? newPwdEl.value : "";
+  const confirmPwd = confirmPwdEl ? confirmPwdEl.value : "";
+  const btn = $("settingsSavePasswordBtn");
+  const spinner = btn?.querySelector(".spinner");
+
+  if (!newPwd || newPwd.length < 6) {
+    showToast("Kata sandi baru minimal harus 6 karakter.", "warning");
+    newPwdEl?.focus();
+    return;
+  }
+  if (newPwd !== confirmPwd) {
+    showToast("Konfirmasi kata sandi baru tidak cocok.", "warning");
+    confirmPwdEl?.focus();
+    return;
+  }
+
+  isUpdatingSettingsPwd = true;
+  if (btn) btn.disabled = true;
+  if (spinner) spinner.hidden = false;
+
+  try {
+    await updateUserPassword(newPwd);
+    resetPasswordFieldState("settingsNewPassword", "toggleSettingsNewPasswordBtn");
+    resetPasswordFieldState("settingsConfirmPassword", "toggleSettingsConfirmPasswordBtn");
+    showToast("Kata sandi berhasil diperbarui!", "success");
+  } catch (error) {
+    console.error("Change password error:", error);
+    showToast(getAuthErrorMessage(error), "error");
+  } finally {
+    isUpdatingSettingsPwd = false;
+    if (btn) btn.disabled = false;
+    if (spinner) spinner.hidden = true;
+  }
+});
+
 /* ==========================================================================
-   5. PEMBUATAN POSTINGAN, PREVIEW MEDIA & NAVIGASI CEPAT
+   6. BUAT POSTINGAN (DEDICATED MODAL)
    ========================================================================== */
 $("caption")?.addEventListener("input", event => {
   const counter = $("captionCounter");
@@ -955,19 +1322,20 @@ $("mediaFile")?.addEventListener("change", event => {
     URL.revokeObjectURL(selectedMediaObjectUrl);
   }
   selectedMediaObjectUrl = URL.createObjectURL(file);
+  fileNameText.textContent = `${file.name} (${formatFileSize(file.size)})`;
 
-  if (validation.mediaType === "image") {
-    imgPreview.src = selectedMediaObjectUrl;
-    imgPreview.hidden = false;
-    videoPreview.hidden = true;
-    videoPreview.pause();
-  } else {
+  if (validation.mediaType === "video") {
+    imgPreview.hidden = true;
+    imgPreview.src = "";
     videoPreview.src = selectedMediaObjectUrl;
     videoPreview.hidden = false;
-    imgPreview.hidden = true;
+  } else {
+    videoPreview.hidden = true;
+    videoPreview.src = "";
+    imgPreview.src = selectedMediaObjectUrl;
+    imgPreview.hidden = false;
   }
 
-  fileNameText.textContent = `${file.name} (${formatFileSize(file.size)})`;
   previewBox.hidden = false;
 });
 
@@ -981,10 +1349,6 @@ $("removeMediaBtn")?.addEventListener("click", () => {
   const previewBox = $("mediaPreviewBox");
   if (previewBox) previewBox.hidden = true;
 });
-
-$("navCreateBtn")?.addEventListener("click", () => setActiveBottomTab("post"));
-$("navDashboardBtn")?.addEventListener("click", () => setActiveBottomTab("home"));
-$("navProfileBtn")?.addEventListener("click", () => setActiveBottomTab("profile"));
 
 $("postForm")?.addEventListener("submit", async event => {
   event.preventDefault();
@@ -1000,24 +1364,19 @@ $("postForm")?.addEventListener("submit", async event => {
   const progressText = $("uploadProgressText");
 
   if (!file && !caption) {
-    showToast("Silakan tulis caption atau pilih media untuk dibagikan.", "warning");
+    showToast("Silakan tulis caption atau pilih foto/video untuk dibagikan.", "warning");
     return;
   }
-
-  if (caption.length > 2200) {
-    showToast("Caption maksimal 2200 karakter.", "warning");
-    return;
-  }
-
-  let mediaUrl = "";
-  let mediaPath = "";
-  let mediaType = "text";
 
   isSubmittingPost = true;
   if (uploadBtn) uploadBtn.disabled = true;
   if (spinner) spinner.hidden = false;
 
   try {
+    let mediaUrl = "";
+    let mediaPath = "";
+    let mediaType = "text";
+
     if (file) {
       const validation = validateMediaFile(file);
       if (!validation.valid) {
@@ -1055,6 +1414,8 @@ $("postForm")?.addEventListener("submit", async event => {
       rawFeedPosts.unshift(insertedPost);
       updateMyPostsCountBadge();
       renderFilteredFeed();
+      renderProfileTabContent();
+      if (activeAppView === "explore") renderExploreView();
     }
 
     if (caption && insertedPost) {
@@ -1078,13 +1439,9 @@ $("postForm")?.addEventListener("submit", async event => {
     $("mediaPreviewBox").hidden = true;
     if (progressBox) progressBox.hidden = true;
 
-    if (activeBottomTab === "post") {
-      setActiveBottomTab("home");
-    } else if (shouldShowMyPostsInProfilePanel()) {
-      renderProfileTabContent();
-    }
-
-    showToast(mediaUrl ? "Momen Anda berhasil diposting!" : "Postingan teks berhasil dibuat!", "success");
+    closeModal("createPostModal");
+    navigateToView("home");
+    showToast(mediaUrl ? "Momen Anda berhasil dibagikan!" : "Postingan berhasil dibagikan!", "success");
   } catch (error) {
     console.error("Create post error:", error);
     showToast("Postingan gagal disimpan: " + (error.message || "Coba lagi."), "error");
@@ -1097,7 +1454,7 @@ $("postForm")?.addEventListener("submit", async event => {
 });
 
 /* ==========================================================================
-   6. FEED POSTINGAN REAL-TIME, PENCARIAN, FILTER & PENGURUTAN FEED
+   7. FEED POSTINGAN, PAGINATION, FILTER & POST CARD COMPONENT
    ========================================================================== */
 function getPostLikesCount(post) {
   const cached = postLikesCache.get(post.id);
@@ -1113,7 +1470,16 @@ function updateMyPostsCountBadge() {
   if (!currentUser) return;
   const count = rawFeedPosts.filter(p => p.user_id === currentUser.id).length;
   const badge = $("profilePostCountBadge");
-  if (badge) badge.textContent = `${count} Postingan`;
+  if (badge) badge.innerHTML = `<strong>${count}</strong> Postingan`;
+  updateRightRailSummary();
+}
+
+function updateRightRailSummary() {
+  if (!currentUser) return;
+  const count = rawFeedPosts.filter(p => p.user_id === currentUser.id).length;
+  const mutualCount = getMutualUidList().length;
+  const statsEl = $("rightRailStats");
+  if (statsEl) statsEl.textContent = `${count} Postingan • ${mutualCount} Mutual`;
 }
 
 async function fetchAndCacheUserProfile(uid) {
@@ -1178,6 +1544,8 @@ function createPostCardElement(post, options = {}) {
   }
 
   const nameTimeBox = document.createElement("div");
+  nameTimeBox.className = "post-author-meta";
+
   const nameEl = document.createElement("div");
   nameEl.className = "post-author-name post-author-name-clickable";
   nameEl.title = `Lihat profil ${authorUsername}`;
@@ -1192,6 +1560,9 @@ function createPostCardElement(post, options = {}) {
   authorBox.append(avatarEl, nameTimeBox);
   header.append(authorBox);
 
+  const headerRight = document.createElement("div");
+  headerRight.className = "post-header-right";
+
   if (currentUser && post.user_id && post.user_id !== currentUser.id) {
     const followBtn = document.createElement("button");
     followBtn.className = "btn-follow-pill";
@@ -1199,9 +1570,72 @@ function createPostCardElement(post, options = {}) {
     followBtn.dataset.targetUid = post.user_id;
     applyFollowButtonUI(followBtn, post.user_id);
     followBtn.addEventListener("click", () => toggleFollowUser(post.user_id, authorUsername));
-    header.append(followBtn);
+    headerRight.append(followBtn);
   }
 
+  // Dropdown Opsi Postingan (Hide / Unhide / Hapus)
+  if (!options?.showUnhideBtn) {
+    const menuHost = document.createElement("div");
+    menuHost.className = "post-menu-host";
+
+    const moreBtn = document.createElement("button");
+    moreBtn.className = "post-more-btn";
+    moreBtn.type = "button";
+    moreBtn.title = "Opsi postingan";
+    moreBtn.setAttribute("aria-label", "Opsi postingan");
+    moreBtn.innerHTML = `
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <circle cx="12" cy="5" r="1.8"></circle>
+        <circle cx="12" cy="12" r="1.8"></circle>
+        <circle cx="12" cy="19" r="1.8"></circle>
+      </svg>
+    `;
+
+    const dropdown = document.createElement("div");
+    dropdown.className = "post-more-dropdown";
+    dropdown.hidden = true;
+
+    const hideItem = document.createElement("button");
+    hideItem.className = "post-menu-item";
+    hideItem.type = "button";
+    hideItem.innerHTML = `
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+      <span>Sembunyikan</span>
+    `;
+    hideItem.addEventListener("click", () => {
+      dropdown.hidden = true;
+      hidePostFromFeed(postId);
+    });
+    dropdown.append(hideItem);
+
+    if (currentUser && post.user_id === currentUser.id) {
+      const delItem = document.createElement("button");
+      delItem.className = "post-menu-item is-danger";
+      delItem.type = "button";
+      delItem.innerHTML = `
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+        <span>Hapus Postingan</span>
+      `;
+      delItem.addEventListener("click", () => {
+        dropdown.hidden = true;
+        postToDeleteId = postId;
+        openModal("deletePostModal");
+      });
+      dropdown.append(delItem);
+    }
+
+    moreBtn.addEventListener("click", event => {
+      event.stopPropagation();
+      const willOpen = dropdown.hidden;
+      closeAllPostMenus();
+      dropdown.hidden = !willOpen;
+    });
+
+    menuHost.append(moreBtn, dropdown);
+    headerRight.append(menuHost);
+  }
+
+  header.append(headerRight);
   card.append(header);
 
   if (isSafeMediaUrl(post.media_url)) {
@@ -1255,7 +1689,7 @@ function createPostCardElement(post, options = {}) {
   likeBtn.dataset.postId = postId;
   likeBtn.setAttribute("aria-label", isLiked ? "Batal menyukai" : "Sukai postingan");
   likeBtn.innerHTML = `
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="${isLiked ? "#ef4444" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="${isLiked ? "#ef4444" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
     </svg>
     <span class="post-like-count">${likesCount}</span>
@@ -1272,7 +1706,7 @@ function createPostCardElement(post, options = {}) {
   commentBtn.dataset.postId = postId;
   commentBtn.setAttribute("aria-label", "Lihat dan tulis komentar");
   commentBtn.innerHTML = `
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
     </svg>
     <span class="post-comment-count">${commentsCount}</span>
@@ -1290,13 +1724,7 @@ function createPostCardElement(post, options = {}) {
     unhideBtn.className = "btn-unhide-post";
     unhideBtn.type = "button";
     unhideBtn.title = "Kembalikan postingan ke feed";
-    unhideBtn.innerHTML = `
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-        <circle cx="12" cy="12" r="3"></circle>
-      </svg>
-      <span>Tampilkan di Feed</span>
-    `;
+    unhideBtn.textContent = "Tampilkan di Feed";
     unhideBtn.addEventListener("click", () => unhidePostFromFeed(postId));
     rightActions.append(unhideBtn);
   } else {
@@ -1308,45 +1736,12 @@ function createPostCardElement(post, options = {}) {
     bookmarkBtn.title = isBookmarked ? "Batalkan Simpan" : "Simpan Postingan";
     bookmarkBtn.setAttribute("aria-label", bookmarkBtn.title);
     bookmarkBtn.innerHTML = `
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="${isBookmarked ? "#f59e0b" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="${isBookmarked ? "#f59e0b" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
       </svg>
     `;
     bookmarkBtn.addEventListener("click", () => togglePostBookmark(postId));
     rightActions.append(bookmarkBtn);
-
-    const hideBtn = document.createElement("button");
-    hideBtn.className = "post-action-icon-btn btn-hide-post";
-    hideBtn.type = "button";
-    hideBtn.title = "Sembunyikan dari feed saya";
-    hideBtn.setAttribute("aria-label", "Sembunyikan postingan dari feed");
-    hideBtn.innerHTML = `
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-        <line x1="1" y1="1" x2="23" y2="23"></line>
-      </svg>
-    `;
-    hideBtn.addEventListener("click", () => hidePostFromFeed(postId));
-    rightActions.append(hideBtn);
-  }
-
-  if (currentUser && post.user_id === currentUser.id) {
-    const deleteBtn = document.createElement("button");
-    deleteBtn.className = "btn-delete-post";
-    deleteBtn.type = "button";
-    deleteBtn.title = "Hapus Postingan Permanen";
-    deleteBtn.innerHTML = `
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="3 6 5 6 21 6"></polyline>
-        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-      </svg>
-      <span>Hapus</span>
-    `;
-    deleteBtn.addEventListener("click", () => {
-      postToDeleteId = postId;
-      openModal("deletePostModal");
-    });
-    rightActions.append(deleteBtn);
   }
 
   actionsRow.append(rightActions);
@@ -1355,27 +1750,7 @@ function createPostCardElement(post, options = {}) {
   return card;
 }
 
-function renderFilteredFeed() {
-  const feed = $("feed");
-  const emptyFeed = $("emptyFeed");
-  const emptySearchFeed = $("emptySearchFeed");
-  const emptySearchText = $("emptySearchText");
-  const statusRow = $("feedFilterStatusRow");
-  const resultCountText = $("feedResultCountText");
-  const clearBtn = $("clearSearchBtn");
-
-  if (!feed) return;
-
-  if (rawFeedPosts.length === 0) {
-    if (emptyFeed) emptyFeed.hidden = false;
-    if (emptySearchFeed) emptySearchFeed.hidden = true;
-    if (statusRow) statusRow.hidden = true;
-    feed.replaceChildren();
-    return;
-  }
-
-  if (emptyFeed) emptyFeed.hidden = true;
-
+function getFilteredFeedPosts() {
   let filtered = rawFeedPosts.filter(post => !userHiddenPostsSet.has(post.id));
 
   if (feedScopeFilter === "following") {
@@ -1392,8 +1767,6 @@ function renderFilteredFeed() {
       return username.includes(keyword) || caption.includes(keyword);
     });
   }
-
-  if (clearBtn) clearBtn.hidden = keyword.length === 0;
 
   filtered.sort((a, b) => {
     switch (feedSortCriteria) {
@@ -1421,21 +1794,54 @@ function renderFilteredFeed() {
     }
   });
 
+  return filtered;
+}
+
+function renderFilteredFeed() {
+  const feed = $("feed");
+  const emptyFeed = $("emptyFeed");
+  const emptySearchFeed = $("emptySearchFeed");
+  const emptySearchText = $("emptySearchText");
+  const statusRow = $("feedFilterStatusRow");
+  const resultCountText = $("feedResultCountText");
+  const paginationBox = $("feedPaginationBox");
+
+  if (!feed) return;
+
+  if (rawFeedPosts.length === 0) {
+    if (emptyFeed) emptyFeed.hidden = false;
+    if (emptySearchFeed) emptySearchFeed.hidden = true;
+    if (statusRow) statusRow.hidden = true;
+    if (paginationBox) paginationBox.hidden = true;
+    feed.replaceChildren();
+    return;
+  }
+
+  if (emptyFeed) emptyFeed.hidden = true;
+
+  const filtered = getFilteredFeedPosts();
+  const keyword = (feedSearchKeyword || "").trim();
   const hasActiveFilter = keyword.length > 0 || feedSortCriteria !== "newest" || feedScopeFilter !== "all";
+
   if (statusRow) statusRow.hidden = !hasActiveFilter;
-  if (resultCountText) resultCountText.textContent = `Ditemukan ${filtered.length} postingan`;
+  if (resultCountText) {
+    resultCountText.textContent = keyword
+      ? `Filter "@${safeText(keyword)}": ${filtered.length} postingan`
+      : `Menampilkan ${filtered.length} postingan`;
+  }
 
   if (filtered.length === 0) {
     if (emptySearchFeed) emptySearchFeed.hidden = false;
+    if (paginationBox) paginationBox.hidden = true;
     if (emptySearchText) {
       if (keyword) {
-        emptySearchText.textContent = `Tidak ada postingan yang cocok dengan kata kunci "${safeText(feedSearchKeyword)}".`;
+        emptySearchText.textContent = `Tidak ada postingan untuk "${safeText(keyword)}".`;
       } else if (feedScopeFilter === "following") {
-        emptySearchText.textContent = "Belum ada postingan dari akun yang Anda ikuti. Coba ikuti pengguna lain di feed atau lewat Cari & Mutualan.";
+        emptySearchText.textContent = "Belum ada postingan dari akun yang Anda ikuti.";
       } else if (feedScopeFilter === "mutual") {
-        emptySearchText.textContent = "Belum ada postingan dari akun mutualan Anda. Saling ikuti dengan pengguna lain untuk melihat momen mereka di sini.";
+        emptySearchText.textContent = "Belum ada postingan dari akun mutualan Anda.";
       } else {
-        emptySearchText.textContent = "Tidak ada postingan yang sesuai dengan filter yang Anda pilih.";
+        emptySearchText.textContent = "Tidak ada postingan yang sesuai dengan filter.";
       }
     }
     feed.replaceChildren();
@@ -1444,8 +1850,19 @@ function renderFilteredFeed() {
 
   if (emptySearchFeed) emptySearchFeed.hidden = true;
   feed.replaceChildren();
-  filtered.forEach(post => feed.append(createPostCardElement(post)));
+
+  const visiblePosts = filtered.slice(0, feedVisibleLimit);
+  visiblePosts.forEach(post => feed.append(createPostCardElement(post)));
+
+  if (paginationBox) {
+    paginationBox.hidden = filtered.length <= feedVisibleLimit;
+  }
 }
+
+$("loadMorePostsBtn")?.addEventListener("click", () => {
+  feedVisibleLimit += FEED_PAGE_SIZE;
+  renderFilteredFeed();
+});
 
 async function loadFeedAndInteractions() {
   if (!hasSupabaseConfig() || !currentUser) return;
@@ -1484,9 +1901,11 @@ async function loadFeedAndInteractions() {
   updateProfileBadges();
   updateProfileSocialCounters();
   renderFilteredFeed();
+  renderProfileTabContent();
 
-  if (activeProfileTab !== "my" || shouldShowMyPostsInProfilePanel()) {
-    renderProfileTabContent();
+  if (activeAppView === "explore") renderExploreView();
+  if (activeAppView === "userProfile" && otherUserProfileUid) {
+    renderOtherUserPostsGrid(otherUserProfileUid);
   }
 }
 
@@ -1531,32 +1950,21 @@ async function refreshFollowSets() {
   });
 
   updateProfileSocialCounters();
+  updateRightRailSummary();
   document.querySelectorAll(".btn-follow-pill[data-target-uid]").forEach(btn => {
     applyFollowButtonUI(btn, btn.dataset.targetUid);
   });
+  if (otherUserProfileUid) {
+    refreshOtherUserRelationUI(otherUserProfileUid);
+  }
   if (feedScopeFilter !== "all") {
     renderFilteredFeed();
   }
 }
 
-// Pencarian, Scope & Pengurutan Feed
-$("feedSearchInput")?.addEventListener("input", event => {
-  feedSearchKeyword = event.target.value;
-  renderFilteredFeed();
-});
-
-$("clearSearchBtn")?.addEventListener("click", () => {
-  const input = $("feedSearchInput");
-  if (input) input.value = "";
-  feedSearchKeyword = "";
-  const clearBtn = $("clearSearchBtn");
-  if (clearBtn) clearBtn.hidden = true;
-  renderFilteredFeed();
-  input?.focus();
-});
-
 $("feedSortSelect")?.addEventListener("change", event => {
   feedSortCriteria = event.target.value;
+  feedVisibleLimit = FEED_PAGE_SIZE;
   renderFilteredFeed();
 });
 
@@ -1564,6 +1972,7 @@ document.querySelectorAll(".feed-scope-btn").forEach(btn => {
   btn.addEventListener("click", () => {
     const scope = btn.dataset.feedScope || "all";
     feedScopeFilter = scope;
+    feedVisibleLimit = FEED_PAGE_SIZE;
     document.querySelectorAll(".feed-scope-btn").forEach(b => {
       const active = b.dataset.feedScope === scope;
       b.classList.toggle("is-active", active);
@@ -1574,28 +1983,285 @@ document.querySelectorAll(".feed-scope-btn").forEach(btn => {
 });
 
 const handleResetFeedFilter = () => {
-  const input = $("feedSearchInput");
   const select = $("feedSortSelect");
-  if (input) input.value = "";
   if (select) select.value = "newest";
   feedSearchKeyword = "";
   feedSortCriteria = "newest";
   feedScopeFilter = "all";
+  feedVisibleLimit = FEED_PAGE_SIZE;
   document.querySelectorAll(".feed-scope-btn").forEach(btn => {
     const isAll = btn.dataset.feedScope === "all";
     btn.classList.toggle("is-active", isAll);
     btn.setAttribute("aria-selected", isAll ? "true" : "false");
   });
-  const clearBtn = $("clearSearchBtn");
-  if (clearBtn) clearBtn.hidden = true;
   renderFilteredFeed();
 };
 
 $("resetFeedFilterBtn")?.addEventListener("click", handleResetFeedFilter);
 $("emptyResetFilterBtn")?.addEventListener("click", handleResetFeedFilter);
 
+async function refreshSuggestedUsers() {
+  const listEl = $("suggestedUsersList");
+  if (!listEl || !currentUser || !hasSupabaseConfig()) return;
+
+  try {
+    const candidates = await discoverProfiles(currentUser.id, "", 12);
+    const filtered = candidates
+      .filter(u => !u.is_banned && !userFollowingSet.has(u.id))
+      .slice(0, 4);
+
+    candidates.forEach(u => userProfilesCache.set(u.id, u));
+    listEl.replaceChildren();
+
+    if (filtered.length === 0) {
+      const p = document.createElement("p");
+      p.className = "suggestions-empty";
+      p.textContent = "Semua pengguna sudah Anda ikuti.";
+      listEl.append(p);
+      return;
+    }
+
+    filtered.forEach(user => {
+      const row = document.createElement("div");
+      row.className = "suggestion-row";
+
+      const info = document.createElement("div");
+      info.className = "suggestion-user";
+      const uname = safeText(user.username || "Pengguna");
+      info.addEventListener("click", () => showUserProfilePreview(uname));
+
+      const avatar = document.createElement("div");
+      avatar.className = "avatar-mini";
+      renderAvatarElement(avatar, user.photo_url, uname.charAt(0).toUpperCase(), uname);
+
+      const meta = document.createElement("div");
+      meta.className = "suggestion-meta";
+
+      const nameEl = document.createElement("div");
+      nameEl.className = "suggestion-name";
+      nameEl.textContent = uname;
+
+      const subEl = document.createElement("div");
+      subEl.className = "suggestion-sub";
+      subEl.textContent = userFollowersSet.has(user.id) ? "Mengikuti Anda" : (user.bio || "Pengguna InstaLite");
+
+      meta.append(nameEl, subEl);
+      info.append(avatar, meta);
+
+      const btn = document.createElement("button");
+      btn.className = "btn-follow-pill";
+      btn.type = "button";
+      btn.dataset.targetUid = user.id;
+      applyFollowButtonUI(btn, user.id);
+      btn.addEventListener("click", () => toggleFollowUser(user.id, uname));
+
+      row.append(info, btn);
+      listEl.append(row);
+    });
+  } catch (err) {
+    console.warn("Load suggested users:", err);
+  }
+}
+
 /* ==========================================================================
-   7. MODAL WORKFLOW: LOGOUT, HAPUS POSTINGAN, & HAPUS AKUN
+   8. EXPLORE & PENCARIAN TERPADU (PENGGUNA & KONTEN)
+   ========================================================================== */
+function createGridPostTile(post) {
+  const tile = document.createElement("button");
+  tile.type = "button";
+  tile.className = "grid-post-tile";
+  tile.setAttribute("aria-label", `Buka postingan oleh ${safeText(post.username)}`);
+
+  if (isSafeMediaUrl(post.media_url)) {
+    const url = post.media_url.trim();
+    if (post.media_type === "video") {
+      const video = document.createElement("video");
+      video.src = url;
+      video.muted = true;
+      video.preload = "metadata";
+      tile.append(video);
+
+      const badge = document.createElement("span");
+      badge.className = "grid-post-type-badge";
+      badge.textContent = "VIDEO";
+      tile.append(badge);
+    } else {
+      const img = document.createElement("img");
+      img.src = url;
+      img.alt = post.caption ? safeText(post.caption).slice(0, 60) : "Foto postingan";
+      img.loading = "lazy";
+      tile.append(img);
+    }
+  } else {
+    tile.classList.add("grid-post-text-tile");
+    const author = document.createElement("span");
+    author.className = "grid-post-text-author";
+    author.textContent = `@${safeText(post.username || "pengguna")}`;
+    const snippet = document.createElement("span");
+    snippet.className = "grid-post-text-snippet";
+    snippet.textContent = safeText(post.caption || "Postingan teks");
+    tile.append(author, snippet);
+  }
+
+  const overlay = document.createElement("div");
+  overlay.className = "grid-post-hover-overlay";
+  overlay.textContent = `${getPostLikesCount(post)} ❤  •  ${getPostCommentsCount(post)} 💬`;
+  tile.append(overlay);
+
+  tile.addEventListener("click", () => openPostDetailModal(post.id));
+  return tile;
+}
+
+function openPostDetailModal(postId) {
+  const post = rawFeedPosts.find(p => p.id === postId);
+  if (!post) return false;
+  activeDetailPostId = postId;
+
+  const body = $("postDetailBody");
+  if (!body) return false;
+  body.replaceChildren(createPostCardElement(post));
+  openModal("postDetailModal");
+  return true;
+}
+
+async function renderExploreView() {
+  if (!currentUser || !hasSupabaseConfig()) return;
+
+  const searchInput = $("exploreSearchInput");
+  const clearBtn = $("clearExploreSearchBtn");
+  const rawQuery = (searchInput?.value || "").trim();
+  const cleanQuery = rawQuery.replace(/^@/, "");
+  if (clearBtn) clearBtn.hidden = rawQuery.length === 0;
+
+  const usersHeading = $("exploreUsersHeading");
+  const postsHeading = $("explorePostsHeading");
+  if (usersHeading) usersHeading.textContent = cleanQuery ? `Pengguna untuk "${cleanQuery}"` : "Temukan Pengguna";
+  if (postsHeading) postsHeading.textContent = cleanQuery ? `Konten untuk "${cleanQuery}"` : "Jelajahi Momen Terbaru";
+
+  // 1. Render Postingan yang cocok
+  const postsGrid = $("explorePostsGrid");
+  const postsEmpty = $("explorePostsEmpty");
+  const countBadge = $("explorePostsCountBadge");
+
+  let matchedPosts = rawFeedPosts.filter(p => !userHiddenPostsSet.has(p.id));
+  if (cleanQuery) {
+    const lower = cleanQuery.toLowerCase();
+    matchedPosts = matchedPosts.filter(p =>
+      safeText(p.username).toLowerCase().includes(lower) ||
+      safeText(p.caption).toLowerCase().includes(lower)
+    );
+  }
+
+  if (countBadge) countBadge.textContent = `${matchedPosts.length} postingan`;
+  if (postsGrid) {
+    postsGrid.replaceChildren();
+    if (matchedPosts.length === 0) {
+      if (postsEmpty) postsEmpty.hidden = false;
+    } else {
+      if (postsEmpty) postsEmpty.hidden = true;
+      matchedPosts.slice(0, 30).forEach(p => postsGrid.append(createGridPostTile(p)));
+    }
+  }
+
+  // 2. Render Pengguna (Remote Search + Loading State)
+  const usersList = $("exploreUsersList");
+  const usersEmpty = $("exploreUsersEmpty");
+  const loadingEl = $("exploreUsersLoading");
+  if (!usersList) return;
+
+  const seq = ++exploreUsersSeq;
+  if (loadingEl) loadingEl.hidden = false;
+  if (usersEmpty) usersEmpty.hidden = true;
+
+  try {
+    const users = await discoverProfiles(currentUser.id, cleanQuery, 12);
+    if (seq !== exploreUsersSeq) return;
+
+    users.forEach(u => userProfilesCache.set(u.id, u));
+    usersList.replaceChildren();
+
+    if (users.length === 0) {
+      if (usersEmpty) usersEmpty.hidden = false;
+    } else {
+      if (usersEmpty) usersEmpty.hidden = true;
+      users.forEach(user => {
+        const card = document.createElement("div");
+        card.className = user.is_banned ? "explore-user-card is-banned-user" : "explore-user-card";
+
+        const main = document.createElement("div");
+        main.className = "explore-user-main";
+        const uname = safeText(user.username || "Pengguna");
+        main.addEventListener("click", () => showUserProfilePreview(uname));
+
+        const avatar = document.createElement("div");
+        avatar.className = "avatar-mini";
+        renderAvatarElement(avatar, user.photo_url, uname.charAt(0).toUpperCase(), uname);
+
+        const meta = document.createElement("div");
+        meta.className = "explore-user-meta";
+
+        const nameRow = document.createElement("div");
+        nameRow.className = "explore-user-name";
+        const nameText = document.createElement("span");
+        nameText.className = "connection-username-text";
+        nameText.textContent = uname;
+        nameRow.append(nameText);
+
+        if (user.is_banned) {
+          const bannedBadge = document.createElement("span");
+          bannedBadge.className = "badge-banned-inline";
+          bannedBadge.textContent = "Diblokir";
+          nameRow.append(bannedBadge);
+        }
+
+        const bioEl = document.createElement("div");
+        bioEl.className = "explore-user-bio";
+        bioEl.textContent = user.is_banned ? "Akun diblokir oleh Admin" : (user.bio || "Pengguna InstaLite");
+
+        meta.append(nameRow, bioEl);
+        main.append(avatar, meta);
+
+        const followBtn = document.createElement("button");
+        followBtn.className = "btn-follow-pill";
+        followBtn.type = "button";
+        followBtn.dataset.targetUid = user.id;
+        applyFollowButtonUI(followBtn, user.id);
+        followBtn.addEventListener("click", () => toggleFollowUser(user.id, uname));
+
+        card.append(main, followBtn);
+        usersList.append(card);
+      });
+    }
+  } catch (err) {
+    if (seq === exploreUsersSeq) {
+      console.warn("Explore users error:", err);
+      if (usersEmpty) usersEmpty.hidden = false;
+    }
+  } finally {
+    if (seq === exploreUsersSeq && loadingEl) {
+      loadingEl.hidden = true;
+    }
+  }
+}
+
+$("exploreSearchInput")?.addEventListener("input", () => {
+  clearTimeout(exploreSearchTimer);
+  exploreSearchTimer = setTimeout(() => renderExploreView(), 180);
+});
+
+$("clearExploreSearchBtn")?.addEventListener("click", () => {
+  const input = $("exploreSearchInput");
+  if (input) {
+    input.value = "";
+    input.focus();
+  }
+  renderExploreView();
+});
+
+$("exploreOpenMutualsBtn")?.addEventListener("click", () => openConnectionsModal("mutual"));
+
+/* ==========================================================================
+   9. LOGOUT, HAPUS POSTINGAN & HAPUS AKUN
    ========================================================================== */
 $("logoutButton")?.addEventListener("click", () => openModal("logoutModal"));
 $("cancelLogoutBtn")?.addEventListener("click", () => closeModal("logoutModal"));
@@ -1633,10 +2299,13 @@ $("confirmDeletePostBtn")?.addEventListener("click", async () => {
       await deleteStoragePaths([targetPost.media_path]);
     }
 
-    rawFeedPosts = rawFeedPosts.filter(p => p.id !== postToDeleteId);
+    const deletedId = postToDeleteId;
+    rawFeedPosts = rawFeedPosts.filter(p => p.id !== deletedId);
     updateMyPostsCountBadge();
     renderFilteredFeed();
-    if (activeProfileTab !== "my" || shouldShowMyPostsInProfilePanel()) renderProfileTabContent();
+    renderProfileTabContent();
+    if (activeAppView === "explore") renderExploreView();
+    if (activeDetailPostId === deletedId) closeModal("postDetailModal");
 
     closeModal("deletePostModal");
     postToDeleteId = null;
@@ -1651,10 +2320,9 @@ $("confirmDeletePostBtn")?.addEventListener("click", async () => {
 });
 
 $("deleteAccountButton")?.addEventListener("click", () => {
-  closeModal("logoutModal");
   const pwdInput = $("deleteAccountPassword");
   if (pwdInput) pwdInput.value = "";
-  setTimeout(() => openModal("deleteAccountModal"), 180);
+  openModal("deleteAccountModal");
 });
 
 $("cancelDeleteAccountBtn")?.addEventListener("click", () => closeModal("deleteAccountModal"));
@@ -1668,7 +2336,7 @@ $("confirmDeleteAccountBtn")?.addEventListener("click", async () => {
   const spinner = confirmBtn?.querySelector(".spinner");
 
   if (!password) {
-    showToast("Silakan masukkan kata sandi akun Anda untuk konfirmasi.", "warning");
+    showToast("Masukkan kata sandi akun Anda untuk konfirmasi.", "warning");
     pwdInput?.focus();
     return;
   }
@@ -1690,11 +2358,7 @@ $("confirmDeleteAccountBtn")?.addEventListener("click", async () => {
     showToast("Akun Anda berhasil dihapus secara permanen.", "success");
   } catch (error) {
     console.error("Delete account error:", error);
-    if (error.code === "INVALID_PASSWORD") {
-      showToast(error.message, "error");
-    } else {
-      showToast("Gagal menyelesaikan penghapusan akun: " + error.message, "error");
-    }
+    showToast(error.code === "INVALID_PASSWORD" ? error.message : "Gagal menghapus akun: " + error.message, "error");
   } finally {
     isDeletingAccount = false;
     if (confirmBtn) confirmBtn.disabled = false;
@@ -1703,7 +2367,7 @@ $("confirmDeleteAccountBtn")?.addEventListener("click", async () => {
 });
 
 /* ==========================================================================
-   8. FITUR LIKE & KOMENTAR REAL-TIME
+   10. LIKE, KOMENTAR, BALAS KOMENTAR & MENTION @USERNAME
    ========================================================================== */
 async function togglePostLike(postId) {
   if (!currentUser || !currentProfile) {
@@ -2105,7 +2769,7 @@ async function handleDeleteComment(postId, commentId) {
 }
 
 /* ==========================================================================
-   9. MENTION @USERNAME, AUTOCOMPLETE & PREVIEW PROFIL PENGGUNA
+   11. MENTION AUTOCOMPLETE & HALAMAN PROFIL PENGGUNA LAIN
    ========================================================================== */
 function getLocalMentionCandidates(query) {
   const lower = (query || "").toLowerCase();
@@ -2355,6 +3019,7 @@ function attachMentionAutocomplete(textarea, dropdown) {
 
 attachMentionAutocomplete($("commentInput"), $("commentMentionDropdown"));
 attachMentionAutocomplete($("caption"), $("captionMentionDropdown"));
+
 async function findUserByUsername(username) {
   const data = await fetchProfileByUsername(username);
   if (!data) return null;
@@ -2372,36 +3037,53 @@ document.addEventListener("click", event => {
   }
 });
 
-$("userPreviewViewPostsBtn")?.addEventListener("click", () => {
-  const targetUsername = previewedProfileUsername;
-  closeModal("userPreviewModal");
-  closeModal("commentModal");
-  closeModal("connectionsModal");
-  closeModal("notificationModal");
-  if (!targetUsername) return;
+function refreshOtherUserRelationUI(userUid) {
+  const relationBadge = $("otherUserRelationBadge");
+  const followBtn = $("otherUserFollowBtn");
+  const targetBanned = isUserBanned(userUid);
+  const relation = getFollowRelation(userUid);
 
-  if (activeProfileTab !== "my") switchProfileTab("my");
-  setActiveBottomTab("home", { skipScroll: true });
+  if (relationBadge) {
+    relationBadge.classList.toggle("badge-banned", targetBanned);
+    if (targetBanned) {
+      relationBadge.textContent = "Akun Diblokir";
+      relationBadge.hidden = false;
+    } else if (relation.isMutual) {
+      relationBadge.textContent = "Mutualan";
+      relationBadge.hidden = false;
+    } else if (relation.followsMe) {
+      relationBadge.textContent = "Mengikuti Anda";
+      relationBadge.hidden = false;
+    } else {
+      relationBadge.hidden = true;
+    }
+  }
 
-  const searchInput = $("feedSearchInput");
-  if (searchInput) searchInput.value = targetUsername;
-  feedSearchKeyword = targetUsername;
-  feedScopeFilter = "all";
-  document.querySelectorAll(".feed-scope-btn").forEach(btn => {
-    const isAll = btn.dataset.feedScope === "all";
-    btn.classList.toggle("is-active", isAll);
-    btn.setAttribute("aria-selected", isAll ? "true" : "false");
-  });
-  renderFilteredFeed();
-  $("feed")?.scrollIntoView({ behavior: "smooth", block: "start" });
-});
+  if (followBtn) {
+    followBtn.hidden = false;
+    followBtn.dataset.targetUid = userUid;
+    followBtn.dataset.targetUsername = otherUserProfileUsername;
+    applyFollowButtonUI(followBtn, userUid);
+  }
+}
 
-$("userPreviewFollowBtn")?.addEventListener("click", () => {
-  const btn = $("userPreviewFollowBtn");
-  const targetUid = btn?.dataset.targetUid;
-  const targetUsername = btn?.dataset.targetUsername || previewedProfileUsername;
-  if (targetUid) toggleFollowUser(targetUid, targetUsername);
-});
+function renderOtherUserPostsGrid(userUid) {
+  const grid = $("otherUserPostsGrid");
+  const empty = $("otherUserPostsEmpty");
+  const viewInFeedBtn = $("otherUserViewInFeedBtn");
+  if (!grid) return;
+
+  const userPosts = rawFeedPosts.filter(p => p.user_id === userUid && !userHiddenPostsSet.has(p.id));
+  if (viewInFeedBtn) viewInFeedBtn.hidden = userPosts.length === 0;
+
+  grid.replaceChildren();
+  if (userPosts.length === 0) {
+    if (empty) empty.hidden = false;
+  } else {
+    if (empty) empty.hidden = true;
+    userPosts.forEach(post => grid.append(createGridPostTile(post)));
+  }
+}
 
 async function showUserProfilePreview(username) {
   if (!hasSupabaseConfig() || !username) return;
@@ -2410,76 +3092,81 @@ async function showUserProfilePreview(username) {
   try {
     const found = await findUserByUsername(cleanUsername);
     if (!found) {
-      showToast(`Pengguna ${cleanUsername} tidak ditemukan.`, "warning");
+      showToast(`Pengguna @${cleanUsername} tidak ditemukan.`, "warning");
       return;
     }
 
     const userData = found.data;
     const userUid = found.uid;
     userProfilesCache.set(userUid, userData);
-    const initial = (userData.username || "U").charAt(0).toUpperCase();
-    previewedProfileUsername = userData.username || "";
-    previewedProfileUid = userUid;
 
-    $("userPreviewTitle").textContent = `Profil ${userData.username}`;
-    renderAvatarElement($("userPreviewAvatar"), userData.photo_url, initial, userData.username);
-    $("userPreviewUsername").textContent = userData.username;
-    $("userPreviewBio").textContent = userData.bio || "Belum ada bio.";
+    closeModal("commentModal");
+    closeModal("postDetailModal");
+    closeModal("connectionsModal");
 
-    const { postsCount, followersCount, followingCount } = await fetchUserProfileStats(userUid);
-
-    $("userPreviewPostsCount").textContent = `${postsCount} Postingan`;
-    if ($("userPreviewFollowersCount")) $("userPreviewFollowersCount").textContent = `${followersCount} Pengikut`;
-    if ($("userPreviewFollowingCount")) $("userPreviewFollowingCount").textContent = `${followingCount} Mengikuti`;
-
-    const relationBadge = $("userPreviewRelationBadge");
-    const previewFollowBtn = $("userPreviewFollowBtn");
-    const isSelf = currentUser && userUid === currentUser.id;
-    const targetBanned = isUserBanned(userUid);
-
-    if (isSelf) {
-      if (relationBadge) {
-        relationBadge.classList.remove("badge-banned");
-        relationBadge.hidden = true;
-      }
-      if (previewFollowBtn) previewFollowBtn.hidden = true;
-    } else {
-      const relation = getFollowRelation(userUid);
-      if (relationBadge) {
-        relationBadge.classList.toggle("badge-banned", targetBanned);
-        if (targetBanned) {
-          relationBadge.textContent = "Akun Diblokir";
-          relationBadge.hidden = false;
-        } else if (relation.isMutual) {
-          relationBadge.textContent = "Mutualan";
-          relationBadge.hidden = false;
-        } else if (relation.followsMe) {
-          relationBadge.textContent = "Mengikuti Anda";
-          relationBadge.hidden = false;
-        } else {
-          relationBadge.hidden = true;
-        }
-      }
-      if (previewFollowBtn) {
-        previewFollowBtn.hidden = false;
-        previewFollowBtn.dataset.targetUid = userUid;
-        previewFollowBtn.dataset.targetUsername = userData.username || "";
-        applyFollowButtonUI(previewFollowBtn, userUid);
-      }
+    // Jika profil milik sendiri, langsung arahkan ke halaman Profil Saya
+    if (currentUser && userUid === currentUser.id) {
+      navigateToView("profile");
+      return;
     }
 
-    const viewPostsBtn = $("userPreviewViewPostsBtn");
-    if (viewPostsBtn) viewPostsBtn.hidden = postsCount === 0;
+    const returnView = activeAppView === "userProfile" ? previousViewBeforeOtherProfile : activeAppView;
+    otherUserProfileUid = userUid;
+    otherUserProfileUsername = userData.username || "";
 
-    openModal("userPreviewModal");
+    const initial = (userData.username || "U").charAt(0).toUpperCase();
+    if ($("otherUserTopTitle")) $("otherUserTopTitle").textContent = `@${userData.username}`;
+    renderAvatarElement($("otherUserAvatar"), userData.photo_url, initial, userData.username);
+    $("otherUserUsername").textContent = userData.username;
+    $("otherUserBio").textContent = userData.is_banned
+      ? "Akun ini sedang dibatasi atau diblokir oleh Admin."
+      : (userData.bio || "Belum ada bio.");
+
+    const { postsCount, followersCount, followingCount } = await fetchUserProfileStats(userUid);
+    if ($("otherUserPostsCount")) $("otherUserPostsCount").innerHTML = `<strong>${postsCount}</strong> Postingan`;
+    if ($("otherUserFollowersCount")) $("otherUserFollowersCount").innerHTML = `<strong>${followersCount}</strong> Pengikut`;
+    if ($("otherUserFollowingCount")) $("otherUserFollowingCount").innerHTML = `<strong>${followingCount}</strong> Mengikuti`;
+
+    refreshOtherUserRelationUI(userUid);
+    renderOtherUserPostsGrid(userUid);
+
+    navigateToView("userProfile");
+    previousViewBeforeOtherProfile = returnView;
   } catch (err) {
-    console.error("Show profile error:", err);
+    console.error("Show user profile error:", err);
     showToast("Gagal memuat profil pengguna: " + err.message, "error");
   }
 }
 
+$("backFromUserProfileBtn")?.addEventListener("click", () => {
+  navigateToView(previousViewBeforeOtherProfile || "home");
+});
+
+$("otherUserFollowBtn")?.addEventListener("click", () => {
+  const btn = $("otherUserFollowBtn");
+  const targetUid = btn?.dataset.targetUid;
+  const targetUsername = btn?.dataset.targetUsername || otherUserProfileUsername;
+  if (targetUid) toggleFollowUser(targetUid, targetUsername);
+});
+
+$("otherUserViewInFeedBtn")?.addEventListener("click", () => {
+  const targetUsername = otherUserProfileUsername;
+  if (!targetUsername) return;
+
+  feedSearchKeyword = targetUsername;
+  feedScopeFilter = "all";
+  feedVisibleLimit = FEED_PAGE_SIZE;
+  document.querySelectorAll(".feed-scope-btn").forEach(btn => {
+    const isAll = btn.dataset.feedScope === "all";
+    btn.classList.toggle("is-active", isAll);
+    btn.setAttribute("aria-selected", isAll ? "true" : "false");
+  });
+  renderFilteredFeed();
+  navigateToView("home");
+});
+
 /* ==========================================================================
-   10. NOTIFIKASI REAL-TIME
+   12. NOTIFIKASI REAL-TIME
    ========================================================================== */
 async function loadNotifications() {
   if (!hasSupabaseConfig() || !currentUser) return;
@@ -2492,18 +3179,19 @@ async function loadNotifications() {
 
   rawNotifications = data || [];
   const unreadCount = rawNotifications.filter(n => !n.read).length;
-  const badge = $("navNotificationBadge");
-  if (badge) {
+  const textVal = unreadCount > 99 ? "99+" : String(unreadCount);
+
+  [$("navNotificationBadge"), $("railNotificationBadge")].forEach(badge => {
+    if (!badge) return;
     if (unreadCount > 0) {
-      badge.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
+      badge.textContent = textVal;
       badge.hidden = false;
     } else {
       badge.hidden = true;
     }
-  }
+  });
 
-  const modal = $("notificationModal");
-  if (modal && modal.classList.contains("is-open")) {
+  if (activeAppView === "notifications") {
     renderNotificationList();
   }
 }
@@ -2513,7 +3201,11 @@ function renderNotificationList() {
   const emptyState = $("notificationEmptyState");
   if (!container) return;
 
-  if (rawNotifications.length === 0) {
+  const items = activeNotifFilter === "unread"
+    ? rawNotifications.filter(n => !n.read)
+    : rawNotifications;
+
+  if (items.length === 0) {
     container.replaceChildren();
     if (emptyState) emptyState.hidden = false;
     return;
@@ -2523,13 +3215,13 @@ function renderNotificationList() {
   container.replaceChildren();
 
   const typeIcons = {
-    like: `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`,
-    comment: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>`,
-    mention: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"></path></svg>`,
-    follow: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>`
+    like: `<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`,
+    comment: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>`,
+    mention: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"></path></svg>`,
+    follow: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>`
   };
 
-  rawNotifications.forEach(notif => {
+  items.forEach(notif => {
     const item = document.createElement("div");
     item.className = `notification-item ${!notif.read ? "is-unread" : ""}`;
 
@@ -2556,28 +3248,17 @@ function renderNotificationList() {
         markNotificationRead(notif.id).then(() => loadNotifications());
       }
 
-      closeModal("notificationModal");
-
       if (notif.post_id) {
-        if (activeProfileTab !== "my") switchProfileTab("my");
-        setActiveBottomTab("home", { skipScroll: true });
-
-        setTimeout(() => {
-          const postCard = document.querySelector(`.post-card[data-post-id="${notif.post_id}"]`);
-          if (postCard) {
-            postCard.scrollIntoView({ behavior: "smooth", block: "center" });
-            postCard.classList.remove("post-highlight");
-            void postCard.offsetWidth;
-            postCard.classList.add("post-highlight");
-            setTimeout(() => postCard.classList.remove("post-highlight"), 2600);
-          }
-
-          if (notif.type === "comment") {
-            setTimeout(() => openCommentModal(notif.post_id), 400);
-          }
-        }, 300);
+        const opened = openPostDetailModal(notif.post_id);
+        if (!opened) {
+          showToast("Postingan terkait sudah tidak tersedia.", "info");
+          return;
+        }
+        if (notif.type === "comment") {
+          setTimeout(() => openCommentModal(notif.post_id), 200);
+        }
       } else if (notif.type === "follow" && notif.sender_username) {
-        setTimeout(() => showUserProfilePreview(notif.sender_username), 220);
+        showUserProfilePreview(notif.sender_username);
       }
     });
 
@@ -2585,9 +3266,16 @@ function renderNotificationList() {
   });
 }
 
-$("navNotificationBtn")?.addEventListener("click", () => {
-  renderNotificationList();
-  openModal("notificationModal");
+document.querySelectorAll(".notif-filter-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    activeNotifFilter = btn.dataset.notifFilter || "all";
+    document.querySelectorAll(".notif-filter-btn").forEach(b => {
+      const match = (b.dataset.notifFilter || "all") === activeNotifFilter;
+      b.classList.toggle("is-active", match);
+      b.setAttribute("aria-selected", match ? "true" : "false");
+    });
+    renderNotificationList();
+  });
 });
 
 $("markAllReadBtn")?.addEventListener("click", async () => {
@@ -2606,7 +3294,7 @@ $("markAllReadBtn")?.addEventListener("click", async () => {
 });
 
 /* ==========================================================================
-   11. BOOKMARK, HIDE POST & TAB PROFIL
+   13. BOOKMARK, HIDE POST & TAB PROFIL SAYA
    ========================================================================== */
 async function togglePostBookmark(postId) {
   if (!currentUser) {
@@ -2659,7 +3347,9 @@ async function hidePostFromFeed(postId) {
     updateProfileBadges();
     showToast("Postingan disembunyikan dari feed Anda.", "info");
     renderFilteredFeed();
-    if (activeProfileTab === "hidden" || shouldShowMyPostsInProfilePanel()) renderProfileTabContent();
+    renderProfileTabContent();
+    if (activeAppView === "explore") renderExploreView();
+    if (activeDetailPostId === postId) closeModal("postDetailModal");
   } catch (error) {
     console.error("Hide post error:", error);
     showToast("Gagal menyembunyikan postingan: " + error.message, "error");
@@ -2678,7 +3368,8 @@ async function unhidePostFromFeed(postId) {
     updateProfileBadges();
     showToast("Postingan berhasil ditampilkan kembali di feed.", "success");
     renderFilteredFeed();
-    if (activeProfileTab === "hidden" || shouldShowMyPostsInProfilePanel()) renderProfileTabContent();
+    renderProfileTabContent();
+    if (activeAppView === "explore") renderExploreView();
   } catch (error) {
     console.error("Unhide post error:", error);
     showToast("Gagal mengembalikan postingan: " + error.message, "error");
@@ -2700,119 +3391,11 @@ function updateProfileBadges() {
   }
 }
 
-function isCompactViewport() {
-  return window.innerWidth < 1024;
-}
-
-function shouldShowMyPostsInProfilePanel() {
-  return isCompactViewport() && activeBottomTab === "profile";
-}
-
-function updateBottomTabBarUI(tabName) {
-  activeBottomTab = tabName;
-  document.querySelectorAll(".bottom-tab-btn").forEach(btn => {
-    const isMatch = btn.dataset.bottomTab === tabName;
-    btn.classList.toggle("is-active", isMatch);
-    btn.setAttribute("aria-selected", isMatch ? "true" : "false");
-  });
-}
-
-function pulseTemporaryHighlight(el, className, durationMs = 1200) {
-  if (!el) return;
-  el.classList.remove(className);
-  void el.offsetWidth;
-  el.classList.add(className);
-  setTimeout(() => el.classList.remove(className), durationMs);
-}
-
-function setActiveBottomTab(tabName, options = {}) {
-  const validTabs = new Set(["home", "search", "post", "mutual", "profile"]);
-  const target = validTabs.has(tabName) ? tabName : "home";
-
-  if (target === "mutual") {
-    updateBottomTabBarUI("mutual");
-    openConnectionsModal(options.connectionsTab || "mutual");
-    return;
-  }
-
-  lastPageBottomTab = target;
-  updateBottomTabBarUI(target);
-
-  const appSection = $("appSection");
-  if (appSection) {
-    appSection.dataset.mobileView = target;
-  }
-
-  syncProfileTabPanelForViewport();
-
-  if (options.skipScroll) return;
-
-  if (target === "home") {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  } else if (target === "search") {
-    const searchInput = $("feedSearchInput");
-    const controlsCard = document.querySelector(".feed-controls-card");
-    if (controlsCard) {
-      if (isCompactViewport()) {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      } else {
-        controlsCard.scrollIntoView({ behavior: "smooth", block: "center" });
-      }
-      pulseTemporaryHighlight(controlsCard, "search-controls-highlight");
-    }
-    setTimeout(() => searchInput?.focus(), 140);
-  } else if (target === "post") {
-    const createCard = $("createPostCard");
-    if (createCard) {
-      if (isCompactViewport()) {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      } else {
-        createCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }
-    }
-    setTimeout(() => $("caption")?.focus(), 160);
-  } else if (target === "profile") {
-    const profileCard = document.querySelector(".profile-card");
-    if (profileCard) {
-      if (isCompactViewport()) {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      } else {
-        const sidebar = document.querySelector(".app-sidebar");
-        if (sidebar) sidebar.scrollTo({ top: 0, behavior: "smooth" });
-        window.scrollTo({ top: 0, behavior: "smooth" });
-        pulseTemporaryHighlight(profileCard, "profile-card-highlight");
-      }
-    }
-  }
-}
-
-function syncProfileTabPanelForViewport() {
-  const tabPanel = $("profileTabPanel");
-  if (!tabPanel) return;
-  const showPanel = activeProfileTab !== "my" || shouldShowMyPostsInProfilePanel();
-  tabPanel.hidden = !showPanel;
-  if (showPanel && currentUser) {
-    renderProfileTabContent();
-  }
-}
-
-document.querySelectorAll(".bottom-tab-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    setActiveBottomTab(btn.dataset.bottomTab || "home");
-  });
-});
-
-window.addEventListener("resize", () => {
-  if (!currentUser) return;
-  syncProfileTabPanelForViewport();
-});
-
 function switchProfileTab(tabName) {
   activeProfileTab = tabName;
   const tabMy = $("tabMyPostsBtn");
   const tabSaved = $("tabSavedPostsBtn");
   const tabHidden = $("tabHiddenPostsBtn");
-  const tabPanel = $("profileTabPanel");
 
   tabMy?.classList.toggle("is-active", tabName === "my");
   tabMy?.setAttribute("aria-selected", tabName === "my" ? "true" : "false");
@@ -2823,13 +3406,7 @@ function switchProfileTab(tabName) {
   tabHidden?.classList.toggle("is-active", tabName === "hidden");
   tabHidden?.setAttribute("aria-selected", tabName === "hidden" ? "true" : "false");
 
-  const showPanel = tabName !== "my" || shouldShowMyPostsInProfilePanel();
-  if (tabPanel) tabPanel.hidden = !showPanel;
-  if (showPanel) {
-    renderProfileTabContent();
-  } else {
-    renderFilteredFeed();
-  }
+  renderProfileTabContent();
 }
 
 function renderProfileTabContent() {
@@ -2843,31 +3420,34 @@ function renderProfileTabContent() {
   if (activeProfileTab === "saved") {
     targetPosts = rawFeedPosts.filter(p => userBookmarksSet.has(p.id));
     if (emptyTitle) emptyTitle.textContent = "Belum Ada Postingan Tersimpan";
-    if (emptyDesc) emptyDesc.textContent = "Postingan yang Anda bookmark akan tersimpan secara rapi dan pribadi di sini.";
+    if (emptyDesc) emptyDesc.textContent = "Tekan ikon bookmark pada postingan untuk menyimpannya di sini.";
   } else if (activeProfileTab === "hidden") {
     targetPosts = rawFeedPosts.filter(p => userHiddenPostsSet.has(p.id));
     if (emptyTitle) emptyTitle.textContent = "Tidak Ada Postingan Disembunyikan";
-    if (emptyDesc) emptyDesc.textContent = "Postingan yang Anda sembunyikan dari feed akan muncul di sini dan dapat dikembalikan kapan saja.";
+    if (emptyDesc) emptyDesc.textContent = "Postingan yang Anda sembunyikan akan muncul di sini.";
   } else {
     targetPosts = rawFeedPosts.filter(p => p.user_id === currentUser?.id && !userHiddenPostsSet.has(p.id));
     if (emptyTitle) emptyTitle.textContent = "Belum Ada Postingan";
-    if (emptyDesc) emptyDesc.textContent = "Postingan yang Anda bagikan akan tampil di sini.";
+    if (emptyDesc) emptyDesc.textContent = "Momen yang Anda bagikan akan tampil dalam grid ini.";
   }
 
+  feed.classList.toggle("is-hidden-list", activeProfileTab === "hidden");
+  feed.replaceChildren();
+
   if (targetPosts.length === 0) {
-    feed.replaceChildren();
     if (emptyState) emptyState.hidden = false;
     return;
   }
 
   if (emptyState) emptyState.hidden = true;
-  feed.replaceChildren();
 
-  targetPosts.forEach(post => {
-    feed.append(createPostCardElement(post, {
-      showUnhideBtn: activeProfileTab === "hidden"
-    }));
-  });
+  if (activeProfileTab === "hidden") {
+    targetPosts.forEach(post => {
+      feed.append(createPostCardElement(post, { showUnhideBtn: true }));
+    });
+  } else {
+    targetPosts.forEach(post => feed.append(createGridPostTile(post)));
+  }
 }
 
 $("tabMyPostsBtn")?.addEventListener("click", () => switchProfileTab("my"));
@@ -2875,7 +3455,7 @@ $("tabSavedPostsBtn")?.addEventListener("click", () => switchProfileTab("saved")
 $("tabHiddenPostsBtn")?.addEventListener("click", () => switchProfileTab("hidden"));
 
 /* ==========================================================================
-   12. FITUR FOLLOW, PENGIKUT & MUTUALAN REAL-TIME
+   14. FOLLOW, PENGIKUT & MUTUALAN REAL-TIME
    ========================================================================== */
 function isUserBanned(uid) {
   if (!uid) return false;
@@ -2932,45 +3512,26 @@ function updateFollowButtonsInDom(targetUid) {
     applyFollowButtonUI(btn, targetUid);
   });
 
-  const previewFollowBtn = $("userPreviewFollowBtn");
-  if (previewFollowBtn && !previewFollowBtn.hidden && previewFollowBtn.dataset.targetUid === targetUid) {
-    applyFollowButtonUI(previewFollowBtn, targetUid);
-    const relation = getFollowRelation(targetUid);
-    const targetBanned = isUserBanned(targetUid);
-    const relationBadge = $("userPreviewRelationBadge");
-    if (relationBadge) {
-      relationBadge.classList.toggle("badge-banned", targetBanned);
-      if (targetBanned) {
-        relationBadge.textContent = "Akun Diblokir";
-        relationBadge.hidden = false;
-      } else if (relation.isMutual) {
-        relationBadge.textContent = "Mutualan";
-        relationBadge.hidden = false;
-      } else if (relation.followsMe) {
-        relationBadge.textContent = "Mengikuti Anda";
-        relationBadge.hidden = false;
-      } else {
-        relationBadge.hidden = true;
-      }
-    }
+  if (otherUserProfileUid === targetUid) {
+    refreshOtherUserRelationUI(targetUid);
   }
 }
 
 function getMutualUidList() {
-  return Array.from(userFollowingSet).filter(uid => userFollowersSet.has(uid));
+  const mutuals = [];
+  userFollowingSet.forEach(uid => {
+    if (userFollowersSet.has(uid)) mutuals.push(uid);
+  });
+  return mutuals;
 }
 
 function updateProfileSocialCounters() {
   const followersBtn = $("profileFollowersBtn");
   const followingBtn = $("profileFollowingBtn");
 
-  if (followersBtn) followersBtn.textContent = `${userFollowersSet.size} Pengikut`;
-  if (followingBtn) followingBtn.textContent = `${userFollowingSet.size} Mengikuti`;
-
-  const modal = $("connectionsModal");
-  if (modal && modal.classList.contains("is-open")) {
-    renderConnectionsList();
-  }
+  if (followersBtn) followersBtn.innerHTML = `<strong>${userFollowersSet.size}</strong> Pengikut`;
+  if (followingBtn) followingBtn.innerHTML = `<strong>${userFollowingSet.size}</strong> Mengikuti`;
+  updateRightRailSummary();
 }
 
 async function toggleFollowUser(targetUid, targetUsername = "Pengguna") {
@@ -3039,11 +3600,11 @@ async function toggleFollowUser(targetUid, targetUsername = "Pengguna") {
       });
     }
 
-    if (previewedProfileUid === targetUid) {
-      const previewFollowersEl = $("userPreviewFollowersCount");
-      if (previewFollowersEl) {
+    if (otherUserProfileUid === targetUid) {
+      const el = $("otherUserFollowersCount");
+      if (el) {
         const count = await fetchFollowerCount(targetUid);
-        previewFollowersEl.textContent = `${count} Pengikut`;
+        el.innerHTML = `<strong>${count}</strong> Pengikut`;
       }
     }
 
@@ -3143,19 +3704,19 @@ async function renderConnectionsList() {
       emptyEl.hidden = false;
       if (keyword) {
         if (emptyTitle) emptyTitle.textContent = "Pengguna Tidak Ditemukan";
-        if (emptyDesc) emptyDesc.textContent = `Tidak ada akun yang cocok dengan "${rawQuery}".`;
+        if (emptyDesc) emptyDesc.textContent = `Tidak ada akun yang cocok dengan pencarian "${safeText(rawQuery)}".`;
       } else if (activeConnectionsTab === "mutual") {
         if (emptyTitle) emptyTitle.textContent = "Belum Ada Mutualan";
-        if (emptyDesc) emptyDesc.textContent = "Saling ikuti dengan pengguna lain di feed atau tab Temukan Orang untuk menjadi mutual.";
+        if (emptyDesc) emptyDesc.textContent = "Saling ikuti dengan pengguna lain untuk menjadi mutualan.";
       } else if (activeConnectionsTab === "followers") {
         if (emptyTitle) emptyTitle.textContent = "Belum Ada Pengikut";
-        if (emptyDesc) emptyDesc.textContent = "Pengguna yang mengikuti akun Anda akan tampil di sini.";
+        if (emptyDesc) emptyDesc.textContent = "Bagikan momen menarik agar pengguna lain mengikuti Anda.";
       } else if (activeConnectionsTab === "following") {
         if (emptyTitle) emptyTitle.textContent = "Belum Mengikuti Siapa Pun";
-        if (emptyDesc) emptyDesc.textContent = "Buka tab Temukan Orang untuk mengikuti pengguna lain.";
+        if (emptyDesc) emptyDesc.textContent = "Jelajahi tab Temukan untuk menemukan pengguna lain.";
       } else {
         if (emptyTitle) emptyTitle.textContent = "Belum Ada Pengguna Lain";
-        if (emptyDesc) emptyDesc.textContent = "Pengguna baru yang mendaftar di InstaLite akan tampil di sini.";
+        if (emptyDesc) emptyDesc.textContent = "Pengguna baru yang mendaftar akan muncul di sini.";
       }
     }
     return;
@@ -3169,15 +3730,14 @@ async function renderConnectionsList() {
 
     const info = document.createElement("div");
     info.className = "connection-user-info";
-    info.title = `Lihat profil ${safeText(user.username)}`;
+    const username = safeText(user.username || "Pengguna");
     info.addEventListener("click", () => {
       closeModal("connectionsModal");
-      if (user.username) showUserProfilePreview(user.username);
+      setTimeout(() => showUserProfilePreview(username), 150);
     });
 
     const avatar = document.createElement("div");
     avatar.className = "avatar-mini";
-    const username = safeText(user.username || "Pengguna");
     renderAvatarElement(avatar, user.photo_url, username.charAt(0).toUpperCase(), username);
 
     const meta = document.createElement("div");
@@ -3202,9 +3762,7 @@ async function renderConnectionsList() {
 
     const bioEl = document.createElement("div");
     bioEl.className = "connection-bio";
-    bioEl.textContent = user.is_banned
-      ? "Akun ini diblokir oleh Admin"
-      : (user.bio || "Pengguna InstaLite");
+    bioEl.textContent = user.is_banned ? "Akun ini diblokir oleh Admin" : (user.bio || "Pengguna InstaLite");
 
     meta.append(nameEl, bioEl);
     info.append(avatar, meta);
@@ -3233,26 +3791,17 @@ function switchConnectionsTab(tabName) {
 
 function openConnectionsModal(tabName = "mutual") {
   connectionsSearchKeyword = "";
-  const searchInput = $("connectionsSearchInput");
-  if (searchInput) searchInput.value = "";
+  const input = $("connectionsSearchInput");
+  if (input) input.value = "";
   const clearBtn = $("clearConnectionsSearchBtn");
   if (clearBtn) clearBtn.hidden = true;
   openModal("connectionsModal");
   switchConnectionsTab(tabName);
 }
 
-$("profileFollowersBtn")?.addEventListener("click", () => {
-  updateBottomTabBarUI("mutual");
-  openConnectionsModal("followers");
-});
-$("profileFollowingBtn")?.addEventListener("click", () => {
-  updateBottomTabBarUI("mutual");
-  openConnectionsModal("following");
-});
-$("openDiscoverUsersBtn")?.addEventListener("click", () => {
-  updateBottomTabBarUI("mutual");
-  openConnectionsModal("discover");
-});
+$("profileFollowersBtn")?.addEventListener("click", () => openConnectionsModal("followers"));
+$("profileFollowingBtn")?.addEventListener("click", () => openConnectionsModal("following"));
+$("openDiscoverUsersBtn")?.addEventListener("click", () => openConnectionsModal("discover"));
 
 document.querySelectorAll(".connections-tab-btn").forEach(btn => {
   btn.addEventListener("click", () => {

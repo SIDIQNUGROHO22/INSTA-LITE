@@ -51,7 +51,7 @@ export function renderAvatarElement(container, photoURL, initial, username = "Pe
   if (isSafeMediaUrl(photoURL)) {
     const img = document.createElement("img");
     img.src = photoURL.trim();
-    img.alt = (container.id === "navAvatar" || container.id === "bottomTabAvatar") ? "" : safeText(username);
+    img.alt = ["navAvatar", "bottomTabAvatar", "railAvatar"].includes(container.id) ? "" : safeText(username);
     img.className = "avatar-photo-img";
     img.loading = "lazy";
     container.replaceChildren(img);

@@ -3,25 +3,25 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#2563eb">
-  <title>InstaLite — Share Your Moments</title>
+  <meta name="theme-color" content="#f8fafc">
+  <title>InstaLite — Bagikan Momen</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
   <link rel="apple-touch-icon" href="favicon.svg?v=2">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="frontend/style.css?v=26">
+  <link rel="stylesheet" href="frontend/style.css?v=27">
 </head>
 <body>
-  <!-- Container Notifikasi Toast (Paling Atas Layar) -->
+  <!-- Container Toast Notifikasi -->
   <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
-  <!-- Header / Navbar Modern -->
-  <header class="navbar">
+  <!-- Header / Top Bar (Tampil saat Auth & Mobile/Tablet; tersembunyi di Desktop saat sudah masuk) -->
+  <header id="topNavbar" class="navbar">
     <div class="nav-content">
-      <a class="brand" href="#" aria-label="Beranda InstaLite">
-        <span class="brand-icon">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <a id="brandLogoLink" class="brand" href="#" aria-label="Beranda InstaLite">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
             <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
             <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
@@ -30,41 +30,24 @@
         <span class="brand-text">InstaLite</span>
       </a>
 
-      <!-- Menu Navigasi Pengguna (Tampil saat Login) -->
-      <nav id="navUserMenu" class="nav-user-menu" hidden>
-        <button id="navDashboardBtn" class="nav-btn" type="button" title="Dashboard">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
-            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
-            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
-            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
-          </svg>
-          <span class="nav-btn-text">Dashboard</span>
-        </button>
-
-        <button id="navCreateBtn" class="nav-btn" type="button" title="Buat Postingan Baru">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-          <span class="nav-btn-text">Posting</span>
-        </button>
-
-        <!-- Tombol Notifikasi Real-time -->
+      <!-- Aksi Cepat Top Bar (Mobile / Tablet saat Login) -->
+      <nav id="navUserMenu" class="nav-user-menu" aria-label="Aksi cepat" hidden>
         <button id="navNotificationBtn" class="nav-btn-icon nav-btn-notif" type="button" title="Notifikasi" aria-label="Buka Notifikasi">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
             <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
           </svg>
           <span id="navNotificationBadge" class="nav-notification-badge" hidden>0</span>
         </button>
 
-        <button id="navProfileBtn" class="nav-btn-pill" type="button" title="Lihat Profil Saya">
-          <span id="navAvatar" class="avatar-mini">U</span>
-          <span id="navUsername" class="nav-username">Pengguna</span>
+        <button id="navSettingsBtn" class="nav-btn-icon" type="button" title="Pengaturan" aria-label="Buka Pengaturan">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
         </button>
 
-        <button id="logoutButton" class="nav-btn-icon" type="button" title="Keluar dari Akun">
+        <button id="logoutButton" class="nav-btn-icon nav-btn-logout" type="button" title="Keluar" aria-label="Keluar dari Akun">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
             <polyline points="16 17 21 12 16 7"></polyline>
@@ -76,142 +59,439 @@
   </header>
 
   <!-- Konten Utama -->
-  <main class="container">
-
-    <!-- Banner Setup Supabase (Tampil jika backend/supabaseClient.js belum diisi) -->
+  <main class="app-main-container">
+    <!-- Banner Setup Supabase (Tampil hanya jika konfigurasi belum diisi) -->
     <div id="supabaseConfigBanner" class="config-banner" hidden>
       <div class="config-banner-text">
         <strong>Supabase belum dikonfigurasi:</strong> Buat project gratis di <code>supabase.com</code>, jalankan <code>backend/supabase_schema.sql</code>, lalu isi <code>url</code> &amp; <code>anonKey</code> di <code>backend/supabaseClient.js</code>.
       </div>
-      <button id="openSupabaseGuideBannerBtn" class="btn-secondary btn-sm" type="button">Lihat Panduan Setup</button>
+      <button id="openSupabaseGuideBannerBtn" class="btn-secondary btn-sm" type="button">Lihat Panduan</button>
     </div>
 
     <!-- ========================================== -->
-    <!-- 1. PANEL AUTENTIKASI (LOGIN & REGISTER)     -->
+    <!-- A. PANEL AUTENTIKASI (LOGIN & REGISTER)    -->
     <!-- ========================================== -->
-    <section id="authSection" class="auth-card">
-      <div class="auth-header">
-        <div class="auth-badge">
-          <span class="dot"></span> Platform Berbagi Momen
-        </div>
-        <h1 id="authTitle">Selamat datang</h1>
-        <p id="authSubtitle" class="auth-desc">Masuk ke akun InstaLite Anda untuk terhubung.</p>
-      </div>
-
-      <!-- Segmented Tab: Masuk vs Daftar -->
-      <div class="auth-tabs" role="tablist">
-        <button id="tabLogin" class="tab-btn active" type="button" role="tab" aria-selected="true">Masuk</button>
-        <button id="tabRegister" class="tab-btn" type="button" role="tab" aria-selected="false">Daftar</button>
-      </div>
-
-      <form id="authForm" class="auth-form" novalidate>
-        <!-- Field Username (Khusus Registrasi) -->
-        <div id="registerUsernameGroup" class="form-group" hidden>
-          <label for="regUsername">Username <span class="required">*</span></label>
-          <div class="input-wrapper">
-            <svg class="input-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-              <circle cx="12" cy="7" r="4"></circle>
+    <section id="authSection" class="auth-viewport">
+      <div class="auth-card">
+        <div class="auth-header">
+          <div class="auth-logo-mark" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
             </svg>
-            <input id="regUsername" type="text" placeholder="misal: andi_nugroho" minlength="3" maxlength="30" autocomplete="username">
           </div>
-          <p class="field-hint">3–30 karakter (huruf, angka, titik, atau garis bawah).</p>
+          <h1 id="authTitle">Selamat datang di InstaLite</h1>
+          <p id="authSubtitle" class="auth-desc">Masuk untuk berbagi momen dan terhubung dengan teman.</p>
         </div>
 
-        <!-- Field Email -->
-        <div class="form-group">
-          <label for="email">Alamat Email <span class="required">*</span></label>
-          <div class="input-wrapper">
-            <svg class="input-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-              <polyline points="22,6 12,13 2,6"></polyline>
-            </svg>
-            <input id="email" type="email" placeholder="nama@email.com" autocomplete="email" required>
-          </div>
+        <!-- Segmented Control iOS: Masuk vs Daftar -->
+        <div class="auth-tabs" role="tablist" aria-label="Pilih mode autentikasi">
+          <button id="tabLogin" class="tab-btn active" type="button" role="tab" aria-selected="true">Masuk</button>
+          <button id="tabRegister" class="tab-btn" type="button" role="tab" aria-selected="false">Daftar</button>
         </div>
 
-        <!-- Field Password -->
-        <div class="form-group">
-          <div class="label-row">
-            <label for="password">Kata Sandi <span class="required">*</span></label>
-            <button id="togglePasswordVisibility" class="btn-text-link" type="button">Lihat</button>
+        <form id="authForm" class="auth-form" novalidate>
+          <div id="registerUsernameGroup" class="form-group" hidden>
+            <label for="regUsername">Username <span class="required">*</span></label>
+            <div class="input-wrapper">
+              <svg class="input-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              <input id="regUsername" type="text" placeholder="misal: andi_nugroho" minlength="3" maxlength="30" autocomplete="username">
+            </div>
+            <p class="field-hint">3–30 karakter: huruf, angka, titik, atau garis bawah.</p>
           </div>
-          <div class="input-wrapper">
-            <svg class="input-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-            </svg>
-            <input id="password" type="password" placeholder="Minimal 6 karakter" minlength="6" autocomplete="current-password" required>
+
+          <div class="form-group">
+            <label for="email">Alamat Email <span class="required">*</span></label>
+            <div class="input-wrapper">
+              <svg class="input-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                <polyline points="22,6 12,13 2,6"></polyline>
+              </svg>
+              <input id="email" type="email" placeholder="nama@email.com" autocomplete="email" required>
+            </div>
           </div>
-          <div id="forgotPasswordRow" class="auth-forgot-row">
-            <button id="forgotPasswordBtn" class="btn-text-link" type="button">Lupa kata sandi?</button>
+
+          <div class="form-group">
+            <div class="label-row">
+              <label for="password">Kata Sandi <span class="required">*</span></label>
+              <button id="togglePasswordVisibility" class="btn-text-link" type="button">Lihat</button>
+            </div>
+            <div class="input-wrapper">
+              <svg class="input-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+              <input id="password" type="password" placeholder="Minimal 6 karakter" minlength="6" autocomplete="current-password" required>
+            </div>
+            <div id="forgotPasswordRow" class="auth-forgot-row">
+              <button id="forgotPasswordBtn" class="btn-text-link" type="button">Lupa kata sandi?</button>
+            </div>
           </div>
+
+          <p id="authFormError" class="auth-inline-error" role="alert" hidden></p>
+
+          <button id="authSubmit" class="btn-primary btn-block btn-lg" type="submit">
+            <span class="btn-text">Masuk</span>
+            <span class="spinner" hidden></span>
+          </button>
+        </form>
+
+        <div class="auth-footer">
+          <button id="toggleAuth" class="btn-text" type="button">
+            <span class="auth-prompt-text">Belum punya akun?</span> <strong class="auth-action-text">Daftar sekarang</strong>
+          </button>
         </div>
-
-        <!-- Tombol Submit Form -->
-        <button id="authSubmit" class="btn-primary btn-block" type="submit">
-          <span class="btn-text">Masuk</span>
-          <span class="spinner" hidden></span>
-        </button>
-      </form>
-
-      <!-- Toggle Mode Teks Bawah -->
-      <div class="auth-footer">
-        <button id="toggleAuth" class="btn-text" type="button">
-          <span class="auth-prompt-text">Belum punya akun?</span> <strong class="auth-action-text">Daftar sekarang</strong>
-        </button>
       </div>
     </section>
 
     <!-- ========================================== -->
-    <!-- 2. PANEL APLIKASI (DASHBOARD & FEED)       -->
+    <!-- B–G. SHELL APLIKASI TERAUTENTIKASI         -->
     <!-- ========================================== -->
-    <section id="appSection" class="app-section" hidden>
+    <section id="appSection" class="app-shell" data-active-view="home" hidden>
+      <!-- Sidebar Navigasi Desktop (>= 1024px) -->
+      <aside id="desktopNavRail" class="nav-rail" aria-label="Navigasi utama">
+        <a id="railBrandBtn" class="rail-brand" href="#" aria-label="Beranda InstaLite">
+          <span class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+            </svg>
+          </span>
+          <span class="brand-text">InstaLite</span>
+        </a>
 
-      <aside class="app-sidebar">
-        <!-- KARTU PROFIL PENGGUNA -->
-        <section class="card profile-card">
-        <div class="profile-header">
-          <div id="profileAvatar" class="avatar-large">U</div>
-          <div class="profile-info">
-            <div class="profile-title-row">
-              <h2 id="profileUsername" class="profile-username">Pengguna</h2>
+        <nav class="rail-menu" aria-label="Menu aplikasi">
+          <button class="rail-nav-btn is-active" type="button" data-nav-view="home" aria-current="page">
+            <span class="rail-icon" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"></path>
+              </svg>
+            </span>
+            <span class="rail-label">Beranda</span>
+          </button>
+
+          <button class="rail-nav-btn" type="button" data-nav-view="explore">
+            <span class="rail-icon" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </span>
+            <span class="rail-label">Jelajahi &amp; Cari</span>
+          </button>
+
+          <button id="railCreatePostBtn" class="rail-nav-btn" type="button" data-nav-action="create">
+            <span class="rail-icon" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="5"></rect>
+                <line x1="12" y1="8" x2="12" y2="16"></line>
+                <line x1="8" y1="12" x2="16" y2="12"></line>
+              </svg>
+            </span>
+            <span class="rail-label">Buat Postingan</span>
+          </button>
+
+          <button class="rail-nav-btn" type="button" data-nav-view="notifications">
+            <span class="rail-icon rail-icon-notif" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+              <span id="railNotificationBadge" class="rail-notif-badge" hidden>0</span>
+            </span>
+            <span class="rail-label">Notifikasi</span>
+          </button>
+
+          <button id="railMutualBtn" class="rail-nav-btn" type="button" data-nav-action="mutual">
+            <span class="rail-icon" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+            </span>
+            <span class="rail-label">Mutualan</span>
+          </button>
+
+          <button class="rail-nav-btn" type="button" data-nav-view="profile">
+            <span id="railAvatar" class="avatar-mini rail-avatar" aria-hidden="true">U</span>
+            <span id="railUsername" class="rail-label">Profil</span>
+          </button>
+
+          <button class="rail-nav-btn" type="button" data-nav-view="settings">
+            <span class="rail-icon" aria-hidden="true">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+            </span>
+            <span class="rail-label">Pengaturan</span>
+          </button>
+        </nav>
+
+        <div class="rail-footer">
+          <button id="railLogoutBtn" class="rail-nav-btn rail-logout-btn" type="button">
+            <span class="rail-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
+            </span>
+            <span class="rail-label">Keluar</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Panggung Konten Utama -->
+      <div class="app-stage">
+        <!-- B. VIEW BERANDA / FEED -->
+        <section id="viewHome" class="app-view" aria-label="Beranda Feed">
+          <div class="home-layout">
+            <div class="home-feed-column">
+              <!-- Quick Compose Prompt (Membuka Modal Buat Postingan) -->
+              <div id="quickComposeTrigger" class="surface-card quick-compose-card" role="button" tabindex="0" aria-label="Buat postingan baru">
+                <div id="quickComposeAvatar" class="avatar-mini quick-compose-avatar">U</div>
+                <span class="quick-compose-placeholder">Apa momen menarik hari ini? Bagikan foto atau cerita...</span>
+                <span class="btn-primary btn-sm quick-compose-cta">Buat</span>
+              </div>
+
+              <!-- Feed Header & Controls -->
+              <div class="feed-controls-bar">
+                <div class="feed-scope-tabs" role="tablist" aria-label="Filter jangkauan feed">
+                  <button class="feed-scope-btn is-active" type="button" data-feed-scope="all" role="tab" aria-selected="true">Semua</button>
+                  <button class="feed-scope-btn" type="button" data-feed-scope="following" role="tab" aria-selected="false">Mengikuti</button>
+                  <button class="feed-scope-btn" type="button" data-feed-scope="mutual" role="tab" aria-selected="false">Mutualan</button>
+                </div>
+
+                <div class="feed-controls-right">
+                  <label for="feedSortSelect" class="sr-only">Urutkan feed</label>
+                  <select id="feedSortSelect" class="sort-select" title="Urutkan postingan">
+                    <option value="newest">Terbaru</option>
+                    <option value="oldest">Terlama</option>
+                    <option value="az">Username A–Z</option>
+                    <option value="za">Username Z–A</option>
+                    <option value="likes">Paling Disukai</option>
+                    <option value="comments">Banyak Komentar</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Status Filter Aktif -->
+              <div id="feedFilterStatusRow" class="feed-filter-status-row" hidden>
+                <span id="feedResultCountText" class="filter-count-badge">Menampilkan 0 postingan</span>
+                <button id="resetFeedFilterBtn" class="btn-text-link reset-filter-btn" type="button">Reset Filter</button>
+              </div>
+
+              <!-- Skeleton Loading Feed -->
+              <div id="feedSkeleton" class="feed-skeleton" hidden>
+                <div class="skeleton-card">
+                  <div class="skeleton-header">
+                    <div class="skeleton-avatar"></div>
+                    <div class="skeleton-lines">
+                      <div class="skeleton-line line-short"></div>
+                      <div class="skeleton-line line-tiny"></div>
+                    </div>
+                  </div>
+                  <div class="skeleton-media"></div>
+                  <div class="skeleton-caption">
+                    <div class="skeleton-line"></div>
+                    <div class="skeleton-line line-half"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Daftar Postingan -->
+              <div id="feed" class="feed-list"></div>
+
+              <!-- Tombol Muat Lebih Banyak (Pagination Aktif) -->
+              <div id="feedPaginationBox" class="feed-pagination-box" hidden>
+                <button id="loadMorePostsBtn" class="btn-secondary" type="button">Muat Lebih Banyak</button>
+              </div>
+
+              <!-- Empty State Pencarian / Filter -->
+              <div id="emptySearchFeed" class="empty-feed" hidden>
+                <div class="empty-icon-box">
+                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                </div>
+                <h4>Tidak Ada Postingan Cocok</h4>
+                <p id="emptySearchText">Tidak ada postingan yang sesuai dengan filter saat ini.</p>
+                <button id="emptyResetFilterBtn" class="btn-secondary btn-sm" type="button">Tampilkan Semua</button>
+              </div>
+
+              <!-- Empty State Feed Kosong -->
+              <div id="emptyFeed" class="empty-feed" hidden>
+                <div class="empty-icon-box">
+                  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                  </svg>
+                </div>
+                <h4>Belum Ada Postingan</h4>
+                <p>Jadilah yang pertama membagikan momen seru hari ini!</p>
+                <button id="emptyCreatePostBtn" class="btn-primary btn-sm" type="button">Buat Postingan Pertama</button>
+              </div>
             </div>
-            <p id="profileEmail" class="profile-email">nama@email.com</p>
-            <p id="profileBioText" class="profile-bio-display">Belum ada bio.</p>
+
+            <!-- Panel Samping Kanan Ringkas (Hanya Desktop Lebar >= 1280px) -->
+            <aside id="homeRightRail" class="home-right-rail" aria-label="Ringkasan dan saran teman">
+              <div class="surface-card mini-account-card">
+                <div id="rightRailProfileClick" class="mini-account-main" role="button" tabindex="0">
+                  <div id="rightRailAvatar" class="avatar-medium">U</div>
+                  <div class="mini-account-meta">
+                    <div id="rightRailUsername" class="mini-account-name">Pengguna</div>
+                    <div id="rightRailStats" class="mini-account-sub">0 Postingan • 0 Mutual</div>
+                  </div>
+                </div>
+                <button id="rightRailEditBtn" class="btn-text-link" type="button">Edit</button>
+              </div>
+
+              <div class="surface-card suggestions-card">
+                <div class="suggestions-header">
+                  <h3>Disarankan untuk Anda</h3>
+                  <button id="rightRailSeeAllBtn" class="btn-text-link" type="button">Lihat Semua</button>
+                </div>
+                <div id="suggestedUsersList" class="suggestions-list">
+                  <p class="suggestions-empty">Memuat saran pengguna...</p>
+                </div>
+              </div>
+
+              <p class="rail-copyright">InstaLite &copy; 2026 — Bagikan momen setiap hari.</p>
+            </aside>
           </div>
-        </div>
+        </section>
 
-        <div class="profile-stats-row">
-          <span id="profilePostCountBadge" class="badge-subtle">0 Postingan</span>
-          <button id="profileFollowersBtn" class="badge-subtle badge-btn" type="button">0 Pengikut</button>
-          <button id="profileFollowingBtn" class="badge-subtle badge-btn" type="button">0 Mengikuti</button>
-        </div>
+        <!-- F. VIEW JELAJAHI & PENCARIAN -->
+        <section id="viewExplore" class="app-view" aria-label="Jelajahi dan Pencarian" hidden>
+          <div class="view-header-bar">
+            <div>
+              <h1 class="view-title">Jelajahi &amp; Cari</h1>
+              <p class="view-subtitle">Temukan pengguna baru, mutualan, dan momen menarik.</p>
+            </div>
+          </div>
 
-        <!-- Tombol Buka Modal Edit Profil & Temukan Mutualan -->
-        <div class="profile-control-row">
-          <button id="toggleEditProfileBtn" class="btn-outline btn-sm" type="button">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 20h9"></path>
-              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-            </svg>
-            <span>Edit Profil</span>
-          </button>
+          <div class="explore-search-bar surface-card">
+            <div class="search-input-wrapper">
+              <svg class="search-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input id="exploreSearchInput" type="text" placeholder="Cari username, bio, atau caption postingan..." autocomplete="off">
+              <button id="clearExploreSearchBtn" class="clear-search-btn" type="button" aria-label="Bersihkan pencarian" hidden>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
+            </div>
+          </div>
 
-          <button id="openDiscoverUsersBtn" class="btn-outline btn-sm" type="button">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-              <circle cx="9" cy="7" r="4"></circle>
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-            </svg>
-            <span>Cari &amp; Mutualan</span>
-          </button>
-        </div>
+          <!-- Hasil Pencarian Pengguna -->
+          <div class="explore-section">
+            <div class="explore-section-head">
+              <h2 id="exploreUsersHeading">Pengguna</h2>
+              <button id="exploreOpenMutualsBtn" class="btn-text-link" type="button">Kelola Mutualan</button>
+            </div>
+            <div id="exploreUsersLoading" class="explore-loading" hidden>
+              <span class="spinner spinner-dark"></span>
+              <span>Mencari pengguna...</span>
+            </div>
+            <div id="exploreUsersList" class="explore-users-grid"></div>
+            <div id="exploreUsersEmpty" class="empty-inline-box" hidden>Tidak ada pengguna yang cocok.</div>
+          </div>
 
-        <!-- Tab Interaksi Profil: Postingan Saya, Tersimpan, Disembunyikan -->
-        <div class="profile-tabs-wrapper">
-          <div class="profile-tabs-nav" role="tablist">
+          <!-- Hasil Pencarian / Jelajahi Konten -->
+          <div class="explore-section">
+            <div class="explore-section-head">
+              <h2 id="explorePostsHeading">Postingan &amp; Momen</h2>
+              <span id="explorePostsCountBadge" class="badge-subtle">0 postingan</span>
+            </div>
+            <div id="explorePostsGrid" class="explore-posts-grid"></div>
+            <div id="explorePostsEmpty" class="empty-feed" hidden>
+              <div class="empty-icon-box">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+                  <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                  <polyline points="21 15 16 10 5 21"></polyline>
+                </svg>
+              </div>
+              <h4>Tidak Ada Konten Ditemukan</h4>
+              <p>Coba kata kunci lain untuk menemukan postingan atau pengguna.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- E. VIEW NOTIFIKASI -->
+        <section id="viewNotifications" class="app-view" aria-label="Notifikasi" hidden>
+          <div class="view-header-bar">
+            <div>
+              <h1 class="view-title">Notifikasi</h1>
+              <p class="view-subtitle">Pantau interaksi like, komentar, mention, dan pengikut baru.</p>
+            </div>
+            <button id="markAllReadBtn" class="btn-secondary btn-sm" type="button">Tandai Semua Dibaca</button>
+          </div>
+
+          <div class="notif-filter-row" role="tablist" aria-label="Filter notifikasi">
+            <button class="notif-filter-btn is-active" type="button" data-notif-filter="all" role="tab" aria-selected="true">Semua</button>
+            <button class="notif-filter-btn" type="button" data-notif-filter="unread" role="tab" aria-selected="false">Belum Dibaca</button>
+          </div>
+
+          <div class="surface-card notif-surface">
+            <div id="notificationList" class="notification-list"></div>
+            <div id="notificationEmptyState" class="empty-state-box" hidden>
+              <div class="empty-icon-circle">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                </svg>
+              </div>
+              <h4>Belum Ada Notifikasi</h4>
+              <p>Aktivitas Like, Komentar, Mention, dan Pengikut baru akan tampil di sini.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- C1. VIEW PROFIL SAYA -->
+        <section id="viewProfile" class="app-view" aria-label="Profil Saya" hidden>
+          <div class="surface-card profile-hero-card">
+            <div class="profile-hero-top">
+              <div id="profileAvatar" class="avatar-xl">U</div>
+              <div class="profile-hero-info">
+                <div class="profile-hero-title-row">
+                  <h1 id="profileUsername" class="profile-hero-username">Pengguna</h1>
+                  <div class="profile-hero-actions">
+                    <button id="toggleEditProfileBtn" class="btn-secondary btn-sm" type="button">Edit Profil</button>
+                    <button id="openDiscoverUsersBtn" class="btn-secondary btn-sm" type="button">Mutualan</button>
+                    <button id="openSettingsFromProfileBtn" class="btn-icon-square" type="button" title="Pengaturan Akun" aria-label="Pengaturan Akun">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="profile-hero-stats">
+                  <span id="profilePostCountBadge" class="profile-stat-item"><strong>0</strong> Postingan</span>
+                  <button id="profileFollowersBtn" class="profile-stat-btn" type="button"><strong>0</strong> Pengikut</button>
+                  <button id="profileFollowingBtn" class="profile-stat-btn" type="button"><strong>0</strong> Mengikuti</button>
+                </div>
+
+                <p id="profileEmail" class="profile-hero-email">nama@email.com</p>
+                <p id="profileBioText" class="profile-hero-bio">Belum ada bio.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab Profil: Grid Postingan Saya, Tersimpan, Disembunyikan -->
+          <div class="profile-tabs-nav" role="tablist" aria-label="Kategori konten profil">
             <button id="tabMyPostsBtn" class="profile-tab-btn is-active" type="button" role="tab" aria-selected="true">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="3" width="7" height="7"></rect>
@@ -219,7 +499,7 @@
                 <rect x="14" y="14" width="7" height="7"></rect>
                 <rect x="3" y="14" width="7" height="7"></rect>
               </svg>
-              <span>Postingan Saya</span>
+              <span>Postingan</span>
             </button>
             <button id="tabSavedPostsBtn" class="profile-tab-btn" type="button" role="tab" aria-selected="false">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -238,62 +518,270 @@
             </button>
           </div>
 
-          <!-- Kontainer Khusus Tab Profil (Tersimpan & Disembunyikan) -->
-          <div id="profileTabPanel" class="profile-tab-panel" hidden>
-            <div id="profileTabFeed" class="feed-list"></div>
-            <div id="profileTabEmptyState" class="empty-feed-card" hidden>
-              <div class="empty-icon-circle">
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+          <div id="profileTabPanel" class="profile-tab-panel">
+            <div id="profileTabFeed" class="profile-posts-grid"></div>
+            <div id="profileTabEmptyState" class="empty-feed" hidden>
+              <div class="empty-icon-box">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+                  <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                  <polyline points="21 15 16 10 5 21"></polyline>
                 </svg>
               </div>
-              <h4 id="profileTabEmptyTitle">Belum Ada Postingan Tersimpan</h4>
-              <p id="profileTabEmptyDesc">Postingan yang Anda bookmark akan tersimpan secara rapi dan pribadi di sini.</p>
+              <h4 id="profileTabEmptyTitle">Belum Ada Postingan</h4>
+              <p id="profileTabEmptyDesc">Postingan yang Anda bagikan akan tampil di sini.</p>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- KARTU BUAT POSTINGAN -->
-      <section id="createPostCard" class="card create-post-card">
-        <div class="card-heading">
-          <span class="heading-icon">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-          </span>
-          <h3>Bagikan Momen</h3>
-        </div>
+        <!-- C2. VIEW PROFIL PENGGUNA LAIN (TERPISAH DARI PROFIL SENDIRI) -->
+        <section id="viewUserProfile" class="app-view" aria-label="Profil Pengguna" hidden>
+          <div class="subpage-topbar">
+            <button id="backFromUserProfileBtn" class="btn-back-pill" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+              <span>Kembali</span>
+            </button>
+            <span id="otherUserTopTitle" class="subpage-topbar-title">Profil Pengguna</span>
+          </div>
 
-        <form id="postForm" class="post-form">
-          <!-- Textarea Caption -->
+          <div class="surface-card profile-hero-card other-profile-hero">
+            <div class="profile-hero-top">
+              <div id="otherUserAvatar" class="avatar-xl">U</div>
+              <div class="profile-hero-info">
+                <div class="profile-hero-title-row">
+                  <h1 id="otherUserUsername" class="profile-hero-username">username</h1>
+                  <span id="otherUserRelationBadge" class="badge-subtle badge-mutual" hidden>Mutualan</span>
+                </div>
+
+                <div class="profile-hero-stats">
+                  <span id="otherUserPostsCount" class="profile-stat-item"><strong>0</strong> Postingan</span>
+                  <span id="otherUserFollowersCount" class="profile-stat-item"><strong>0</strong> Pengikut</span>
+                  <span id="otherUserFollowingCount" class="profile-stat-item"><strong>0</strong> Mengikuti</span>
+                </div>
+
+                <p id="otherUserBio" class="profile-hero-bio">Belum ada bio.</p>
+
+                <div class="other-profile-actions">
+                  <button id="otherUserFollowBtn" class="btn-follow-pill" type="button">+ Ikuti</button>
+                  <button id="otherUserViewInFeedBtn" class="btn-secondary btn-sm" type="button" hidden>Filter di Beranda</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="other-profile-grid-header">
+            <h2>Postingan</h2>
+          </div>
+          <div id="otherUserPostsGrid" class="profile-posts-grid"></div>
+          <div id="otherUserPostsEmpty" class="empty-feed" hidden>
+            <div class="empty-icon-box">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+            </div>
+            <h4>Belum Ada Postingan</h4>
+            <p>Pengguna ini belum membagikan momen apa pun.</p>
+          </div>
+        </section>
+
+        <!-- G. VIEW PENGATURAN (PROFIL, AKUN, KEAMANAN, LOGOUT) -->
+        <section id="viewSettings" class="app-view" aria-label="Pengaturan" hidden>
+          <div class="view-header-bar">
+            <div>
+              <h1 class="view-title">Pengaturan</h1>
+              <p class="view-subtitle">Kelola profil, informasi akun, dan keamanan kata sandi Anda.</p>
+            </div>
+          </div>
+
+          <div class="settings-stack">
+            <!-- 1. Pengaturan Profil -->
+            <div class="surface-card settings-group-card">
+              <div class="settings-group-header">
+                <h2>Profil</h2>
+                <button id="settingsEditProfileBtn" class="btn-secondary btn-sm" type="button">Edit Profil</button>
+              </div>
+              <div class="settings-profile-summary">
+                <div id="settingsAvatar" class="avatar-medium">U</div>
+                <div class="settings-profile-meta">
+                  <div id="settingsUsername" class="settings-row-value">Pengguna</div>
+                  <div id="settingsBioSnippet" class="settings-row-sub">Belum ada bio.</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. Pengaturan Akun -->
+            <div class="surface-card settings-group-card">
+              <div class="settings-group-header">
+                <h2>Akun</h2>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-row-label">Email Terdaftar</div>
+                  <div id="settingsEmail" class="settings-row-sub">nama@email.com</div>
+                </div>
+                <span class="badge-subtle">Terverifikasi</span>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-row-label">Koneksi &amp; Mutualan</div>
+                  <div class="settings-row-sub">Kelola daftar pengikut, mengikuti, dan mutualan Anda.</div>
+                </div>
+                <button id="settingsOpenConnectionsBtn" class="btn-secondary btn-sm" type="button">Buka</button>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <div class="settings-row-label">Keluar Sesi</div>
+                  <div class="settings-row-sub">Keluar dari akun Anda pada perangkat ini.</div>
+                </div>
+                <button id="settingsLogoutBtn" class="btn-secondary btn-sm" type="button">Keluar</button>
+              </div>
+            </div>
+
+            <!-- 3. Pengaturan Keamanan -->
+            <div class="surface-card settings-group-card">
+              <div class="settings-group-header">
+                <h2>Keamanan</h2>
+              </div>
+              <form id="settingsPasswordForm" class="settings-password-form" novalidate>
+                <div class="settings-form-grid">
+                  <div class="form-group">
+                    <div class="label-row">
+                      <label for="settingsNewPassword">Kata Sandi Baru</label>
+                      <button id="toggleSettingsNewPasswordBtn" class="btn-text-link" type="button">Lihat</button>
+                    </div>
+                    <input id="settingsNewPassword" type="password" placeholder="Minimal 6 karakter" minlength="6" autocomplete="new-password" required>
+                  </div>
+                  <div class="form-group">
+                    <div class="label-row">
+                      <label for="settingsConfirmPassword">Konfirmasi Kata Sandi</label>
+                      <button id="toggleSettingsConfirmPasswordBtn" class="btn-text-link" type="button">Lihat</button>
+                    </div>
+                    <input id="settingsConfirmPassword" type="password" placeholder="Ulangi kata sandi baru" minlength="6" autocomplete="new-password" required>
+                  </div>
+                </div>
+                <div class="settings-password-actions">
+                  <button id="settingsSavePasswordBtn" class="btn-primary btn-sm" type="submit">
+                    <span class="btn-text">Perbarui Kata Sandi</span>
+                    <span class="spinner" hidden></span>
+                  </button>
+                </div>
+              </form>
+
+              <div class="settings-danger-row">
+                <div>
+                  <div class="settings-row-label text-danger">Hapus Akun Permanen</div>
+                  <div class="settings-row-sub">Menghapus akun, profil, foto, dan semua postingan secara permanen.</div>
+                </div>
+                <button id="deleteAccountButton" class="btn-danger-outline btn-sm" type="button">Hapus Akun</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <p id="status" class="sr-only" role="status" aria-live="polite"></p>
+  </main>
+
+  <!-- Navigasi Tab Bawah Liquid Glass (Hanya Mobile & Tablet < 1024px saat Login) -->
+  <nav id="bottomTabNav" class="bottom-tab-nav" aria-label="Menu tab bawah" hidden>
+    <div class="bottom-tab-list" role="tablist">
+      <button id="bottomTabHome" class="bottom-tab-btn is-active" type="button" data-bottom-tab="home" role="tab" aria-selected="true">
+        <span class="bottom-tab-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"></path>
+          </svg>
+        </span>
+        <span class="bottom-tab-label">Beranda</span>
+      </button>
+
+      <button id="bottomTabExplore" class="bottom-tab-btn" type="button" data-bottom-tab="explore" role="tab" aria-selected="false">
+        <span class="bottom-tab-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </span>
+        <span class="bottom-tab-label">Jelajahi</span>
+      </button>
+
+      <button id="bottomTabPost" class="bottom-tab-btn bottom-tab-create" type="button" data-bottom-tab="create" role="tab" aria-selected="false">
+        <span class="bottom-tab-icon bottom-tab-create-icon" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </span>
+        <span class="bottom-tab-label">Posting</span>
+      </button>
+
+      <button id="bottomTabMutual" class="bottom-tab-btn" type="button" data-bottom-tab="mutual" role="tab" aria-selected="false">
+        <span class="bottom-tab-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+        </span>
+        <span class="bottom-tab-label">Mutualan</span>
+      </button>
+
+      <button id="bottomTabProfile" class="bottom-tab-btn" type="button" data-bottom-tab="profile" role="tab" aria-selected="false">
+        <span id="bottomTabAvatar" class="avatar-mini bottom-tab-avatar" aria-hidden="true">U</span>
+        <span class="bottom-tab-label">Profil</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ========================================== -->
+  <!-- MODAL DIALOG                               -->
+  <!-- ========================================== -->
+
+  <!-- Modal Buat Postingan Baru (D. CREATE POST) -->
+  <div id="createPostModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="createPostModalTitle" hidden>
+    <div class="modal-card modal-medium">
+      <div class="modal-header">
+        <div class="modal-icon-circle icon-info">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="5"></rect>
+            <line x1="12" y1="8" x2="12" y2="16"></line>
+            <line x1="8" y1="12" x2="16" y2="12"></line>
+          </svg>
+        </div>
+        <h4 id="createPostModalTitle">Buat Postingan Baru</h4>
+        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="createPostModal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      </div>
+      <form id="postForm" class="post-form">
+        <div class="modal-body">
           <div class="form-group">
             <div class="label-row">
               <label for="caption">Tulis Caption</label>
               <span id="captionCounter" class="counter-text">0/2200</span>
             </div>
             <div class="mention-input-host">
-              <textarea id="caption" maxlength="2200" placeholder="Apa momen menarik hari ini? Ceritakan di sini... Gunakan @username untuk mention"></textarea>
+              <textarea id="caption" maxlength="2200" placeholder="Ceritakan momen Anda... Ketik @ untuk mention teman" rows="3"></textarea>
               <div id="captionMentionDropdown" class="mention-autocomplete-dropdown is-bottom" role="listbox" aria-label="Rekomendasi pengguna mention" hidden></div>
             </div>
           </div>
 
-          <!-- Upload Dropzone / File Picker -->
           <div class="upload-zone">
             <input id="mediaFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" class="file-input-hidden">
             <label for="mediaFile" class="file-input-label">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
                 <circle cx="8.5" cy="8.5" r="1.5"></circle>
                 <polyline points="21 15 16 10 5 21"></polyline>
               </svg>
               <span class="upload-label-main">Pilih Foto atau Video</span>
-              <span class="upload-label-sub">JPG/PNG/WebP maks 10 MB • MP4/MOV/WebM maks 50 MB (Opsional)</span>
+              <span class="upload-label-sub">JPG/PNG/WebP maks 10 MB • MP4/MOV/WebM maks 50 MB</span>
             </label>
           </div>
 
-          <!-- Preview Box Sebelum Posting -->
           <div id="mediaPreviewBox" class="media-preview-box" hidden>
             <div class="preview-media-container">
               <img id="mediaPreviewImg" class="preview-media" alt="Preview Foto" hidden>
@@ -305,142 +793,41 @@
             </div>
           </div>
 
-          <!-- Progress Bar Upload Media -->
           <div id="uploadProgressBox" class="upload-progress-box" hidden>
             <div class="progress-bar-bg">
               <div id="uploadProgressBar" class="progress-bar-fill" style="width: 0%"></div>
             </div>
             <span id="uploadProgressText" class="progress-text">Mengunggah media: 0%</span>
           </div>
-
-          <!-- Tombol Submit Post -->
-          <div class="post-submit-row">
-            <button id="uploadButton" class="btn-primary" type="submit">
-              <span class="btn-text">Posting Sekarang</span>
-              <span class="spinner" hidden></span>
-            </button>
-          </div>
-        </form>
-      </section>
-      </aside>
-
-      <!-- FEED POSTINGAN -->
-      <section class="feed-section">
-        <div class="feed-heading">
-          <div class="feed-title-wrapper">
-            <h2>Feed Momen</h2>
-            <span class="live-dot" title="Real-time listener aktif"></span>
-          </div>
-          <span class="muted-text">Momen terkini dari pengguna</span>
         </div>
-
-        <!-- Bar Kontrol Pencarian, Filter Ruang Lingkup & Pengurutan Feed Liquid Glass -->
-        <div class="feed-controls-card">
-          <div class="feed-scope-tabs" role="tablist" aria-label="Filter jangkauan feed">
-            <button class="feed-scope-btn is-active" type="button" data-feed-scope="all" role="tab" aria-selected="true">Semua</button>
-            <button class="feed-scope-btn" type="button" data-feed-scope="following" role="tab" aria-selected="false">Mengikuti</button>
-            <button class="feed-scope-btn" type="button" data-feed-scope="mutual" role="tab" aria-selected="false">Mutualan</button>
-          </div>
-
-          <div class="feed-search-row">
-            <div class="search-input-wrapper">
-              <svg class="search-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-              </svg>
-              <input id="feedSearchInput" type="text" placeholder="Cari username atau caption..." autocomplete="off">
-              <button id="clearSearchBtn" class="clear-search-btn" type="button" aria-label="Bersihkan pencarian" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-            </div>
-
-            <div class="sort-select-wrapper">
-              <label for="feedSortSelect" class="sr-only">Urutkan Postingan</label>
-              <select id="feedSortSelect" class="sort-select" title="Pilih urutan feed">
-                <option value="newest">Terbaru</option>
-                <option value="oldest">Terlama</option>
-                <option value="az">Username A–Z</option>
-                <option value="za">Username Z–A</option>
-                <option value="likes">Paling Disukai</option>
-                <option value="comments">Paling Banyak Komentar</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Status Filter & Tombol Reset -->
-          <div id="feedFilterStatusRow" class="feed-filter-status-row" hidden>
-            <span id="feedResultCountText" class="filter-count-badge">Ditemukan 0 postingan</span>
-            <button id="resetFeedFilterBtn" class="btn-text-link reset-filter-btn" type="button">Reset Filter</button>
-          </div>
+        <div class="modal-footer">
+          <button class="btn-secondary" type="button" data-close-modal="createPostModal">Batal</button>
+          <button id="uploadButton" class="btn-primary" type="submit">
+            <span class="btn-text">Bagikan Sekarang</span>
+            <span class="spinner" hidden></span>
+          </button>
         </div>
+      </form>
+    </div>
+  </div>
 
-        <!-- Skeleton Loading Shimmer saat Memuat Feed -->
-        <div id="feedSkeleton" class="feed-skeleton" hidden>
-          <div class="skeleton-card">
-            <div class="skeleton-header">
-              <div class="skeleton-avatar"></div>
-              <div class="skeleton-lines">
-                <div class="skeleton-line line-short"></div>
-                <div class="skeleton-line line-tiny"></div>
-              </div>
-            </div>
-            <div class="skeleton-media"></div>
-            <div class="skeleton-caption">
-              <div class="skeleton-line"></div>
-              <div class="skeleton-line line-half"></div>
-            </div>
-          </div>
-        </div>
+  <!-- Modal Detail Postingan (Dari Grid Profil & Jelajahi) -->
+  <div id="postDetailModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="postDetailModalTitle" hidden>
+    <div class="modal-card modal-medium post-detail-modal-card">
+      <div class="modal-header">
+        <h4 id="postDetailModalTitle">Detail Postingan</h4>
+        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="postDetailModal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      </div>
+      <div id="postDetailBody" class="modal-body p-0 post-detail-body"></div>
+    </div>
+  </div>
 
-        <!-- Kontainer Feed Asli -->
-        <div id="feed" class="feed-list"></div>
-
-        <!-- Tombol Muat Lebih Banyak (Load More Pagination) -->
-        <div id="feedPaginationBox" class="feed-pagination-box" hidden>
-          <button id="loadMorePostsBtn" class="btn-secondary btn-sm" type="button">Muat Lebih Banyak</button>
-        </div>
-
-        <!-- Empty State jika pencarian tidak menemukan hasil -->
-        <div id="emptySearchFeed" class="empty-feed" hidden>
-          <div class="empty-icon-box">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-              <line x1="8" y1="11" x2="14" y2="11"></line>
-            </svg>
-          </div>
-          <h4>Tidak Ada Hasil</h4>
-          <p id="emptySearchText">Tidak ada postingan yang cocok dengan kata kunci atau filter yang Anda pilih.</p>
-          <button id="emptyResetFilterBtn" class="btn-secondary btn-sm" type="button" style="margin-top: 12px;">Reset Filter</button>
-        </div>
-
-        <!-- Empty State jika belum ada postingan -->
-        <div id="emptyFeed" class="empty-feed" hidden>
-          <div class="empty-icon-box">
-            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
-              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
-              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
-            </svg>
-          </div>
-          <h4>Belum Ada Postingan</h4>
-          <p>Jadilah orang pertama yang membagikan momen seru kamu di InstaLite!</p>
-        </div>
-      </section>
-    </section>
-
-    <!-- Paragraf status pembantu screen reader -->
-    <p id="status" class="sr-only" role="status" aria-live="polite"></p>
-  </main>
-
-  <!-- ========================================== -->
-  <!-- 3. MODAL POPUP DIALOG                      -->
-  <!-- ========================================== -->
-
-  <!-- Modal Edit Profil -->
+  <!-- Modal Edit Profil (Dengan Zoom Crop Foto) -->
   <div id="editProfileModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editProfileTitle" hidden>
     <div class="modal-card">
       <div class="modal-header">
         <div class="modal-icon-circle icon-info">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 20h9"></path>
             <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
           </svg>
@@ -450,7 +837,6 @@
       </div>
       <form id="profileForm">
         <div class="modal-body">
-          <!-- Pengaturan Foto Profil Custom -->
           <div class="avatar-edit-section">
             <label class="form-section-label">Foto Profil</label>
             <div class="avatar-edit-layout">
@@ -464,24 +850,20 @@
                 <div class="avatar-btn-row">
                   <input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp" class="file-input-hidden">
                   <button id="pickProfilePhotoBtn" class="btn-secondary btn-sm" type="button">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
                       <circle cx="12" cy="13" r="4"></circle>
                     </svg>
                     <span>Pilih Foto</span>
                   </button>
                   <button id="removeProfilePhotoBtn" class="btn-danger-outline btn-sm" type="button" hidden>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <polyline points="3 6 5 6 21 6"></polyline>
-                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                    </svg>
                     <span>Hapus</span>
                   </button>
                 </div>
-                <p class="field-hint">Format JPG, JPEG, PNG, atau WebP (Maks 5 MB).</p>
+                <p class="field-hint">JPG, PNG, atau WebP (Maks 5 MB).</p>
                 <div id="profilePhotoCropControl" class="avatar-zoom-box" hidden>
                   <div class="label-row">
-                    <label for="profilePhotoZoomSlider" class="zoom-label">Perbesar / Skala Foto</label>
+                    <label for="profilePhotoZoomSlider" class="zoom-label">Perbesar / Potong Foto</label>
                     <span id="profilePhotoZoomVal" class="counter-text">1.0x</span>
                   </div>
                   <input id="profilePhotoZoomSlider" type="range" min="1" max="2" step="0.05" value="1" class="zoom-slider">
@@ -492,9 +874,9 @@
           </div>
 
           <div class="form-group">
-            <label for="username">Username Baru <span class="required">*</span></label>
+            <label for="username">Username <span class="required">*</span></label>
             <input id="username" type="text" maxlength="30" autocomplete="off" required>
-            <p class="field-hint">3–30 karakter. Mengubah username akan otomatis menyinkronkan seluruh postingan Anda.</p>
+            <p class="field-hint">3–30 karakter. Perubahan username otomatis tersinkron ke seluruh postingan.</p>
           </div>
 
           <div class="form-group">
@@ -521,7 +903,7 @@
     <div class="modal-card">
       <div class="modal-header">
         <div class="modal-icon-circle icon-info">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
             <polyline points="16 17 21 12 16 7"></polyline>
             <line x1="21" y1="12" x2="9" y2="12"></line>
@@ -531,11 +913,7 @@
         <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="logoutModal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
       <div class="modal-body">
-        <p>Kamu harus masuk kembali untuk membuat postingan dan berinteraksi di InstaLite.</p>
-        <div class="logout-danger-zone">
-          <span>Ingin menghapus akun secara permanen?</span>
-          <button id="deleteAccountButton" class="btn-danger-outline btn-sm" type="button">Hapus Akun</button>
-        </div>
+        <p>Anda perlu masuk kembali untuk membuat postingan dan berinteraksi di InstaLite.</p>
       </div>
       <div class="modal-footer">
         <button id="cancelLogoutBtn" class="btn-secondary" type="button" data-close-modal="logoutModal">Batal</button>
@@ -549,7 +927,7 @@
     <div class="modal-card">
       <div class="modal-header">
         <div class="modal-icon-circle icon-danger">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="3 6 5 6 21 6"></polyline>
             <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
           </svg>
@@ -558,7 +936,7 @@
         <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="deletePostModal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
       <div class="modal-body">
-        <p>Postingan ini akan dihapus secara permanen dari feed database Firestore. Tindakan ini tidak dapat dibatalkan.</p>
+        <p>Postingan ini beserta file medianya akan dihapus secara permanen dari database Supabase. Tindakan ini tidak dapat dibatalkan.</p>
       </div>
       <div class="modal-footer">
         <button id="cancelDeletePostBtn" class="btn-secondary" type="button" data-close-modal="deletePostModal">Batal</button>
@@ -575,7 +953,7 @@
     <div class="modal-card">
       <div class="modal-header">
         <div class="modal-icon-circle icon-danger">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
             <line x1="12" y1="9" x2="12" y2="13"></line>
             <line x1="12" y1="17" x2="12.01" y2="17"></line>
@@ -586,12 +964,11 @@
       </div>
       <div class="modal-body">
         <p class="danger-notice">
-          <strong>Perhatian:</strong> Semua postingan Anda, riwayat profil, dan akun login akan dihapus selamanya dari sistem.
+          <strong>Perhatian:</strong> Semua postingan, komentar, profil, dan akun login Anda akan dihapus selamanya.
         </p>
         <div class="form-group">
           <label for="deleteAccountPassword">Masukkan Kata Sandi untuk Konfirmasi <span class="required">*</span></label>
           <input id="deleteAccountPassword" type="password" placeholder="Kata sandi akun Anda" autocomplete="current-password" required>
-          <p class="field-hint">Kata sandi diperlukan untuk verifikasi keamanan sebelum penghapusan data.</p>
         </div>
       </div>
       <div class="modal-footer">
@@ -604,34 +981,27 @@
     </div>
   </div>
 
-  <!-- Modal Panduan Konfigurasi Supabase & Backup Media -->
+  <!-- Modal Panduan Konfigurasi Supabase -->
   <div id="supabaseGuideModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="supabaseGuideModalTitle" hidden>
     <div class="modal-card modal-large">
       <div class="modal-header">
         <div class="modal-icon-circle icon-info">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"></circle>
             <line x1="12" y1="16" x2="12" y2="12"></line>
             <line x1="12" y1="8" x2="12.01" y2="8"></line>
           </svg>
         </div>
-        <h4 id="supabaseGuideModalTitle">Panduan Setup Supabase &amp; Backup Media (Gratis)</h4>
+        <h4 id="supabaseGuideModalTitle">Panduan Setup Supabase</h4>
         <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="supabaseGuideModal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
       <div class="modal-body guide-content">
-        <p>InstaLite memakai <strong>Supabase</strong> (gratis tanpa kartu kredit) untuk Auth, Database PostgreSQL Realtime, dan Storage foto &amp; video (1 GB):</p>
+        <p>InstaLite menggunakan <strong>Supabase</strong> untuk Auth, Database PostgreSQL Realtime, dan Storage foto &amp; video:</p>
         <ol class="guide-steps">
           <li>Buat project gratis di <a href="https://supabase.com" target="_blank" rel="noopener">supabase.com</a>.</li>
-          <li>Buka menu <strong>SQL Editor</strong>, salin seluruh isi file <code>backend/supabase_schema.sql</code> dari repo ini, lalu klik <strong>Run</strong> (otomatis membuat tabel, RLS, trigger profil, dan bucket <code>instalite-media</code>).</li>
-          <li>Buka <strong>Project Settings &gt; API</strong>, lalu tempel <strong>Project URL</strong> dan <strong>anon / publishable key</strong> ke file <code>backend/supabaseClient.js</code>:
-            <pre class="code-preview"><code>export const SUPABASE_CONFIG = {
-  url: "https://project-anda.supabase.co",
-  anonKey: "anon_key_anda",
-  storageBucket: "instalite-media"
-};</code></pre>
-          </li>
+          <li>Buka <strong>SQL Editor</strong>, jalankan <code>backend/supabase_schema.sql</code> dan <code>backend/comments_reply_migration.sql</code>.</li>
+          <li>Salin <strong>Project URL</strong> dan <strong>anon key</strong> ke <code>backend/supabaseClient.js</code>.</li>
         </ol>
-        <p class="hint"><strong>Backup yang Disarankan:</strong> File versi Firebase sebelumnya tersimpan utuh di folder <code>backup/firebase_cloudinary_backup/</code>. Untuk cadangan media tambahan jika kuota 1 GB Supabase penuh, Anda juga dapat mengisi <code>CLOUDINARY_BACKUP_CONFIG</code> di <code>backend/supabaseClient.js</code>.</p>
       </div>
       <div class="modal-footer">
         <button id="dismissSupabaseGuideBtn" class="modal-close-btn-bottom btn-primary" type="button" data-close-modal="supabaseGuideModal">Mengerti</button>
@@ -639,44 +1009,12 @@
     </div>
   </div>
 
-  <!-- Modal Notifikasi (Real-time) -->
-  <div id="notificationModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="notificationModalTitle" hidden>
-    <div class="modal-card modal-medium">
-      <div class="modal-header">
-        <div class="modal-icon-circle icon-info">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-          </svg>
-        </div>
-        <h4 id="notificationModalTitle">Notifikasi</h4>
-        <div class="modal-header-actions">
-          <button id="markAllReadBtn" class="btn-text-action btn-sm" type="button">Tandai Semua Dibaca</button>
-          <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="notificationModal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-        </div>
-      </div>
-      <div class="modal-body p-0">
-        <div id="notificationList" class="notification-list"></div>
-        <div id="notificationEmptyState" class="empty-state-box" hidden>
-          <div class="empty-icon-circle">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-            </svg>
-          </div>
-          <h4>Belum Ada Notifikasi</h4>
-          <p>Aktivitas Like, Komentar, Mention, dan Pengikut baru akan tampil di sini.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal Komentar (Real-time & Mention Support) -->
+  <!-- Modal Komentar (Real-time, Reply & Mention Support) -->
   <div id="commentModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="commentModalTitle" hidden>
     <div class="modal-card modal-medium comment-modal-card">
       <div class="modal-header">
         <div class="modal-icon-circle icon-info">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
           </svg>
         </div>
@@ -684,7 +1022,6 @@
         <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="commentModal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
 
-      <!-- Preview Postingan Singkat -->
       <div id="commentModalPostPreview" class="comment-post-preview">
         <div id="commentPostAuthorAvatar" class="avatar-mini">U</div>
         <div class="comment-post-info">
@@ -693,12 +1030,11 @@
         </div>
       </div>
 
-      <!-- Daftar Komentar (Real-time) -->
       <div class="modal-body comment-modal-body">
         <div id="commentModalList" class="comment-list"></div>
         <div id="commentEmptyState" class="empty-state-box" hidden>
           <div class="empty-icon-circle">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
             </svg>
           </div>
@@ -707,7 +1043,6 @@
         </div>
       </div>
 
-      <!-- Form Tambah Komentar -->
       <form id="commentForm" class="comment-form-footer">
         <div id="commentReplyBanner" class="comment-reply-banner" hidden>
           <span id="commentReplyLabel" class="comment-reply-label">Membalas @pengguna</span>
@@ -739,37 +1074,12 @@
     </div>
   </div>
 
-  <!-- Modal Preview Profil Pengguna (Dari Klik Mention atau Avatar) -->
-  <div id="userPreviewModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="userPreviewTitle" hidden>
-    <div class="modal-card modal-small user-preview-card">
-      <div class="modal-header">
-        <h4 id="userPreviewTitle">Profil Pengguna</h4>
-        <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="userPreviewModal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-      </div>
-      <div class="modal-body user-preview-body">
-        <div id="userPreviewAvatar" class="avatar-large">U</div>
-        <h3 id="userPreviewUsername" class="user-preview-username">username</h3>
-        <span id="userPreviewRelationBadge" class="badge-subtle badge-mutual" hidden>Mutualan</span>
-        <div class="user-preview-stats-row">
-          <span id="userPreviewPostsCount" class="badge-subtle">0 Postingan</span>
-          <span id="userPreviewFollowersCount" class="badge-subtle">0 Pengikut</span>
-          <span id="userPreviewFollowingCount" class="badge-subtle">0 Mengikuti</span>
-        </div>
-        <p id="userPreviewBio" class="user-preview-bio">Belum ada bio.</p>
-        <div class="user-preview-actions-row">
-          <button id="userPreviewFollowBtn" class="btn-follow-pill" type="button" hidden>+ Ikuti</button>
-          <button id="userPreviewViewPostsBtn" class="btn-secondary btn-sm" type="button" hidden>Lihat Postingan di Feed</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- Modal Koneksi: Mutualan, Pengikut, Mengikuti & Temukan Orang -->
   <div id="connectionsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="connectionsModalTitle" hidden>
     <div class="modal-card modal-medium connections-modal-card">
       <div class="modal-header">
         <div class="modal-icon-circle icon-info">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
             <circle cx="9" cy="7" r="4"></circle>
             <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
@@ -783,11 +1093,11 @@
         <button class="connections-tab-btn is-active" type="button" data-connections-tab="mutual" role="tab" aria-selected="true">Mutual</button>
         <button class="connections-tab-btn" type="button" data-connections-tab="followers" role="tab" aria-selected="false">Pengikut</button>
         <button class="connections-tab-btn" type="button" data-connections-tab="following" role="tab" aria-selected="false">Mengikuti</button>
-        <button class="connections-tab-btn" type="button" data-connections-tab="discover" role="tab" aria-selected="false">Temukan Orang</button>
+        <button class="connections-tab-btn" type="button" data-connections-tab="discover" role="tab" aria-selected="false">Temukan</button>
       </div>
       <div class="connections-search-box">
         <div class="search-input-wrapper">
-          <svg class="search-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="search-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
@@ -799,18 +1109,18 @@
         <div id="connectionsList" class="connections-list"></div>
         <div id="connectionsEmptyState" class="empty-state-box" hidden>
           <h4 id="connectionsEmptyTitle">Belum Ada Koneksi</h4>
-          <p id="connectionsEmptyDesc">Temukan pengguna lain di tab Temukan Orang atau langsung dari postingan di feed untuk mulai mutualan.</p>
+          <p id="connectionsEmptyDesc">Temukan pengguna lain di tab Temukan atau menu Jelajahi untuk mulai mutualan.</p>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Modal Lupa Kata Sandi (Kirim Kode OTP / Tautan Reset ke Email) -->
+  <!-- Modal Lupa Kata Sandi -->
   <div id="forgotPasswordModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="forgotPasswordModalTitle" hidden>
     <div class="modal-card">
       <div class="modal-header">
         <div class="modal-icon-circle icon-info">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
             <polyline points="22,6 12,13 2,6"></polyline>
           </svg>
@@ -819,12 +1129,12 @@
         <button class="modal-close-btn" type="button" aria-label="Tutup Modal" data-close-modal="forgotPasswordModal"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
       </div>
       <div class="modal-body">
-        <p>Masukkan alamat email akun InstaLite Anda. Kami akan mengirimkan kode OTP atau tautan atur ulang kata sandi.</p>
+        <p>Masukkan email akun InstaLite Anda untuk menerima kode OTP atau tautan reset kata sandi.</p>
         <form id="forgotPasswordForm" novalidate>
           <div class="form-group">
             <label for="forgotEmail">Alamat Email <span class="required">*</span></label>
             <div class="input-wrapper">
-              <svg class="input-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="input-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
                 <polyline points="22,6 12,13 2,6"></polyline>
               </svg>
@@ -847,9 +1157,8 @@
 
         <form id="forgotOtpForm" class="forgot-otp-box" hidden novalidate>
           <div class="form-group">
-            <label for="forgotOtpCode">Kode OTP dari Email <span class="required">*</span></label>
+            <label for="forgotOtpCode">Kode OTP <span class="required">*</span></label>
             <input id="forgotOtpCode" type="text" inputmode="numeric" maxlength="12" placeholder="Contoh: 123456" autocomplete="one-time-code" required>
-            <p class="field-hint">Masukkan kode OTP dari email (bila template email Supabase menampilkan kode <code>{{ .Token }}</code>), atau klik tautan reset di email.</p>
           </div>
           <button id="verifyForgotOtpBtn" class="btn-primary btn-block" type="submit">
             <span class="btn-text">Verifikasi Kode OTP</span>
@@ -863,12 +1172,12 @@
     </div>
   </div>
 
-  <!-- Modal Atur Ulang Kata Sandi (Setelah Klik Tautan Recovery dari Email) -->
+  <!-- Modal Atur Ulang Kata Sandi -->
   <div id="resetPasswordModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="resetPasswordModalTitle" hidden>
     <div class="modal-card">
       <div class="modal-header">
         <div class="modal-icon-circle icon-info">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
             <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
           </svg>
@@ -885,7 +1194,7 @@
               <button id="toggleNewResetPasswordBtn" class="btn-text-link" type="button">Lihat</button>
             </div>
             <div class="input-wrapper">
-              <svg class="input-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="input-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                 <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
               </svg>
@@ -894,11 +1203,11 @@
           </div>
           <div class="form-group">
             <div class="label-row">
-              <label for="confirmResetPassword">Konfirmasi Kata Sandi Baru <span class="required">*</span></label>
+              <label for="confirmResetPassword">Konfirmasi Kata Sandi <span class="required">*</span></label>
               <button id="toggleConfirmResetPasswordBtn" class="btn-text-link" type="button">Lihat</button>
             </div>
             <div class="input-wrapper">
-              <svg class="input-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="input-svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                 <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
               </svg>
@@ -917,65 +1226,14 @@
     </div>
   </div>
 
-  <!-- Navigasi Tab Bawah (Mobile Full-Width & Desktop Docked Pill) -->
-  <nav id="bottomTabNav" class="bottom-tab-nav" aria-label="Menu tab bawah" hidden>
-    <div class="bottom-tab-list" role="tablist">
-      <button id="bottomTabHome" class="bottom-tab-btn is-active" type="button" data-bottom-tab="home" role="tab" aria-selected="true">
-        <span class="bottom-tab-icon" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"></path>
-          </svg>
-        </span>
-        <span class="bottom-tab-label">Beranda</span>
-      </button>
-
-      <button id="bottomTabSearch" class="bottom-tab-btn" type="button" data-bottom-tab="search" role="tab" aria-selected="false">
-        <span class="bottom-tab-icon" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-        </span>
-        <span class="bottom-tab-label">Pencarian</span>
-      </button>
-
-      <button id="bottomTabPost" class="bottom-tab-btn bottom-tab-create" type="button" data-bottom-tab="post" role="tab" aria-selected="false">
-        <span class="bottom-tab-icon bottom-tab-create-icon" aria-hidden="true">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-        </span>
-        <span class="bottom-tab-label">Posting</span>
-      </button>
-
-      <button id="bottomTabMutual" class="bottom-tab-btn" type="button" data-bottom-tab="mutual" role="tab" aria-selected="false">
-        <span class="bottom-tab-icon" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-            <circle cx="9" cy="7" r="4"></circle>
-            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-          </svg>
-        </span>
-        <span class="bottom-tab-label">Mutualan</span>
-      </button>
-
-      <button id="bottomTabProfile" class="bottom-tab-btn" type="button" data-bottom-tab="profile" role="tab" aria-selected="false">
-        <span id="bottomTabAvatar" class="avatar-mini bottom-tab-avatar" aria-hidden="true">U</span>
-        <span class="bottom-tab-label">Profil</span>
-      </button>
-    </div>
-  </nav>
-
-  <!-- Footer Modern -->
-  <footer class="footer">
+  <!-- Footer Minimalis (Khusus Layar Login & Mobile Scroll End) -->
+  <footer id="appFooter" class="footer">
     <div class="footer-content">
-      <p>InstaLite &copy; 2026 — Abadikan momen seru, saling sapa, dan temukan mutualan baru setiap hari.</p>
+      <p>InstaLite &copy; 2026 — Bagikan momen setiap hari.</p>
     </div>
   </footer>
 
-  <!-- Script Modul Utama (Frontend Entry) -->
-  <script type="module" src="frontend/app.js?v=16"></script>
+  <!-- Script Modul Utama -->
+  <script type="module" src="frontend/app.js?v=17"></script>
 </body>
 </html>
