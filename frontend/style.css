@@ -3280,32 +3280,24 @@ body.has-bottom-nav {
   width: min(calc(100% - 20px), 440px);
   z-index: 90;
   background: linear-gradient(
-    165deg,
-    rgba(255, 255, 255, 0.56) 0%,
-    rgba(241, 246, 255, 0.34) 48%,
-    rgba(255, 255, 255, 0.48) 100%
+    180deg,
+    rgba(255, 255, 255, 0.44) 0%,
+    rgba(255, 255, 255, 0.24) 100%
   );
-  backdrop-filter: blur(22px) saturate(195%) brightness(1.04);
-  -webkit-backdrop-filter: blur(22px) saturate(195%) brightness(1.04);
-  border: 1px solid rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(20px) saturate(190%) brightness(1.05);
+  -webkit-backdrop-filter: blur(20px) saturate(190%) brightness(1.05);
+  border: 1px solid rgba(255, 255, 255, 0.68);
   border-radius: var(--radius-full);
   box-shadow:
-    0 14px 36px -8px rgba(15, 23, 42, 0.22),
-    0 4px 12px -2px rgba(37, 99, 235, 0.08),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
-    inset 0 -1.5px 2px rgba(148, 163, 184, 0.2);
+    0 12px 32px -6px rgba(15, 23, 42, 0.2),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.92),
+    inset 0 -1px 2px rgba(255, 255, 255, 0.35);
   padding: 5px 6px;
-  overflow: hidden;
 }
 
-.bottom-tab-nav::before {
-  content: "";
-  position: absolute;
-  inset: 1px 14px auto 14px;
-  height: 44%;
-  border-radius: var(--radius-full);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0) 100%);
-  pointer-events: none;
+.bottom-tab-btn::before,
+.bottom-tab-btn::after {
+  content: none;
 }
 
 .bottom-tab-list {
