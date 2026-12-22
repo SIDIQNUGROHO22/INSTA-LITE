@@ -215,9 +215,6 @@ initModalDismissHandlers(modal => {
     activeDetailPostId = null;
     $("postDetailBody")?.replaceChildren();
   }
-  if (modal.id === "createPostModal") {
-    closeAllMentionDropdowns();
-  }
   if (modal.id === "deleteAccountModal") {
     const pwdInput = $("deleteAccountPassword");
     if (pwdInput) pwdInput.value = "";
@@ -686,7 +683,7 @@ function resetAppToLoggedOut() {
     btn.setAttribute("aria-selected", isAll ? "true" : "false");
   });
 
-  activeAppView = "home";
+  navigateToView("home", { skipScroll: true });
   lastNavViewBeforeModal = "home";
   previousViewBeforeOtherProfile = "home";
   switchProfileTab("my");
@@ -851,6 +848,7 @@ function navigateToView(viewName, options = {}) {
   const viewMap = {
     home: $("viewHome"),
     explore: $("viewExplore"),
+    create: $("viewCreatePost"),
     notifications: $("viewNotifications"),
     profile: $("viewProfile"),
     userProfile: $("viewUserProfile"),
@@ -858,6 +856,8 @@ function navigateToView(viewName, options = {}) {
   };
 
   if (!viewMap[viewName]) return;
+
+  closeAllMentionDropdowns();
 
   if (viewName !== "userProfile") {
     lastNavViewBeforeModal = viewName;
@@ -880,6 +880,10 @@ function navigateToView(viewName, options = {}) {
     if (options.focusSearch) {
       setTimeout(() => $("exploreSearchInput")?.focus(), 80);
     }
+  } else if (viewName === "create") {
+    if (options.focusCaption) {
+      setTimeout(() => $("caption")?.focus(), 80);
+    }
   } else if (viewName === "notifications") {
     renderNotificationList();
   } else if (viewName === "profile") {
@@ -891,25 +895,38 @@ function navigateToView(viewName, options = {}) {
   }
 }
 
-function openCreatePostModal() {
+function openCreatePostView() {
   if (!currentUser || !currentProfile) return;
+  navigateToView("create", { focusCaption: true });
+}
+
+function resetCreatePostForm() {
+  $("postForm")?.reset();
   closeAllMentionDropdowns();
-  openModal("createPostModal");
-  setTimeout(() => $("caption")?.focus(), 100);
+  if ($("captionCounter")) $("captionCounter").textContent = "0/2200";
+  if (selectedMediaObjectUrl) {
+    URL.revokeObjectURL(selectedMediaObjectUrl);
+    selectedMediaObjectUrl = null;
+  }
+  if ($("mediaPreviewBox")) $("mediaPreviewBox").hidden = true;
+  if ($("uploadProgressBox")) $("uploadProgressBox").hidden = true;
 }
 
 // Desktop Rail & Brand Links
 document.querySelectorAll(".rail-nav-btn[data-nav-view]").forEach(btn => {
   btn.addEventListener("click", () => {
     const view = btn.dataset.navView || "home";
-    navigateToView(view, { focusSearch: view === "explore" });
+    navigateToView(view, {
+      focusSearch: view === "explore",
+      focusCaption: view === "create"
+    });
   });
 });
 
 document.querySelectorAll(".rail-nav-btn[data-nav-action]").forEach(btn => {
   btn.addEventListener("click", () => {
     const action = btn.dataset.navAction;
-    if (action === "create") openCreatePostModal();
+    if (action === "create") openCreatePostView();
   });
 });
 
@@ -917,11 +934,10 @@ document.querySelectorAll(".rail-nav-btn[data-nav-action]").forEach(btn => {
 document.querySelectorAll(".bottom-tab-btn[data-bottom-tab]").forEach(btn => {
   btn.addEventListener("click", () => {
     const tab = btn.dataset.bottomTab;
-    if (tab === "create") {
-      openCreatePostModal();
-    } else {
-      navigateToView(tab || "home", { focusSearch: tab === "explore" });
-    }
+    navigateToView(tab || "home", {
+      focusSearch: tab === "explore",
+      focusCaption: tab === "create"
+    });
   });
 });
 
@@ -941,14 +957,18 @@ $("settingsOpenConnectionsBtn")?.addEventListener("click", () => openConnections
 $("settingsLogoutBtn")?.addEventListener("click", () => openModal("logoutModal"));
 $("railLogoutBtn")?.addEventListener("click", () => openModal("logoutModal"));
 
-$("quickComposeTrigger")?.addEventListener("click", openCreatePostModal);
+$("quickComposeTrigger")?.addEventListener("click", openCreatePostView);
 $("quickComposeTrigger")?.addEventListener("keydown", event => {
   if (event.key === "Enter" || event.key === " ") {
     event.preventDefault();
-    openCreatePostModal();
+    openCreatePostView();
   }
 });
-$("emptyCreatePostBtn")?.addEventListener("click", openCreatePostModal);
+$("emptyCreatePostBtn")?.addEventListener("click", openCreatePostView);
+$("cancelCreatePostBtn")?.addEventListener("click", () => {
+  resetCreatePostForm();
+  navigateToView("home");
+});
 
 // Right Rail Shortcuts
 $("rightRailProfileClick")?.addEventListener("click", () => navigateToView("profile"));
@@ -1422,17 +1442,7 @@ $("postForm")?.addEventListener("submit", async event => {
       }).catch(err => console.warn("Mention notifications notice:", err));
     }
 
-    $("postForm").reset();
-    closeAllMentionDropdowns();
-    $("captionCounter").textContent = "0/2200";
-    if (selectedMediaObjectUrl) {
-      URL.revokeObjectURL(selectedMediaObjectUrl);
-      selectedMediaObjectUrl = null;
-    }
-    $("mediaPreviewBox").hidden = true;
-    if (progressBox) progressBox.hidden = true;
-
-    closeModal("createPostModal");
+    resetCreatePostForm();
     navigateToView("home");
     showToast(mediaUrl ? "Momen Anda berhasil dibagikan!" : "Postingan berhasil dibagikan!", "success");
   } catch (error) {
