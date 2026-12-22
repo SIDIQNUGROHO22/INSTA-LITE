@@ -13,11 +13,11 @@ Perbandingan SHA-256 langsung terhadap folder backup `INSTA-LITE_BACKUP_BEFORE_R
 
 | File | Ukuran / Baris | Ringkasan Perubahan |
 | --- | --- | --- |
-| `index.html` | 1.239 baris (74.087 byte) | Re-arsitektur layout terautentikasi (`#authSection` terisolasi dari `#appSection.app-shell`), pemisahan 6 view utama (`#viewHome`, `#viewExplore`, `#viewNotifications`, `#viewProfile`, `#viewUserProfile`, `#viewSettings`), left navigation rail desktop, bottom tab dock mobile, right rail beranda, modal `#createPostModal` & `#postDetailModal`, pembaruan cache-busting `style.css?v=27` & `app.js?v=17`. |
-| `admin.html` | 338 baris (18.220 byte) | Pembaruan referensi stylesheet `frontend/style.css?v=27` agar tetap selaras dengan design token dan komponen modal/navbar terbaru. |
-| `frontend/style.css` | 3.335 baris (63.611 byte) | Penulisan ulang sistem desain dengan pendekatan Modern Minimalist + Selective Liquid Glass, komponen konsisten (rail, bottom dock, post card, dropdown, modal, toast, grid 3 kolom, settings grouped list), serta media query responsif untuk viewport desktop hingga 360px. |
+| `index.html` | 1.213 baris (72.419 byte) | Re-arsitektur layout terautentikasi (`#authSection` terisolasi dari `#appSection.app-shell`), pemisahan 6 view utama (`#viewHome`, `#viewExplore`, `#viewNotifications`, `#viewProfile`, `#viewUserProfile`, `#viewSettings`), left navigation rail desktop, bottom tab dock mobile 4 tab, right rail beranda, modal `#createPostModal` & `#postDetailModal`, pembaruan cache-busting `style.css?v=28` & `app.js?v=18`, serta penghapusan tab/tombol Mutualan sesuai permintaan pengguna. |
+| `admin.html` | 338 baris (18.220 byte) | Pembaruan referensi stylesheet `frontend/style.css?v=28` agar tetap selaras dengan design token dan komponen modal/navbar terbaru. |
+| `frontend/style.css` | 3.336 baris (63.622 byte) | Penulisan ulang sistem desain dengan pendekatan Modern Minimalist + Selective Liquid Glass, komponen konsisten (rail, bottom dock otomatis simetris `grid-auto-flow: column`, post card, dropdown, modal, toast, grid 3 kolom, settings grouped list), serta media query responsif untuk viewport desktop hingga 360px. |
 | `frontend/ui.js` | 268 baris (9.501 byte) | Pembaruan helper `renderAvatarElement` agar avatar dekoratif pada navigasi (`navAvatar`, `bottomTabAvatar`, `railAvatar`) menggunakan `alt=""` yang sesuai aksesibilitas. |
-| `frontend/app.js` | 3.841 baris (133.564 byte) | Penulisan ulang controller frontend: routing multi-view (`navigateToView`), isolasi autentikasi & error inline, modal buat postingan khusus (`#createPostModal`), paginasi feed (`FEED_PAGE_SIZE = 10` + `#loadMorePostsBtn`), tampilan terpisah Jelajahi (`#viewExplore`), Notifikasi (`#viewNotifications`), Profil Saya (`#viewProfile` dengan grid 3 kolom + tab Tersimpan & Disembunyikan), Profil Pengguna Lain (`#viewUserProfile`), Pengaturan (`#viewSettings` + `#settingsPasswordForm`), zoom-crop foto profil (`cropProfileImageWithZoom`), dan `#postDetailModal`. |
+| `frontend/app.js` | 3.825 baris (132.707 byte) | Penulisan ulang controller frontend: routing multi-view (`navigateToView`), isolasi autentikasi & error inline, modal buat postingan khusus (`#createPostModal`), paginasi feed (`FEED_PAGE_SIZE = 10` + `#loadMorePostsBtn`), tampilan terpisah Jelajahi (`#viewExplore`), Notifikasi (`#viewNotifications`), Profil Saya (`#viewProfile` dengan grid 3 kolom + tab Tersimpan & Disembunyikan), Profil Pengguna Lain (`#viewUserProfile`), Pengaturan (`#viewSettings` + `#settingsPasswordForm`), zoom-crop foto profil (`cropProfileImageWithZoom`), `#postDetailModal`, cache-busting modul JS (`?v=2`), dan pembersihan logika tab Mutualan. |
 | `backend/profileService.js` | 229 baris (6.536 byte) | Penghapusan 2 blok duplikat deklarasi fungsi `export async function searchProfilesForMention` yang menyebabkan `SyntaxError` di runtime browser. |
 
 > **Catatan Kredensial & Backend:** File `backend/supabaseClient.js` dan seluruh file SQL/konfigurasi Supabase lain diverifikasi identik byte-per-byte dengan backup (tidak ada perubahan kredensial, URL proyek, maupun skema backend).
@@ -35,8 +35,8 @@ Perbandingan SHA-256 langsung terhadap folder backup `INSTA-LITE_BACKUP_BEFORE_R
   - Kartu konten feed, formulir auth, halaman profil, dan halaman pengaturan menggunakan permukaan solid bersih sehingga keterbacaan teks tetap maksimal dan tidak menyerupai template dashboard admin.
 
 ### 2.2 Arsitektur Navigasi & Tata Letak
-- **Desktop (`>= 1024px`):** Left Navigation Rail tetap (`#desktopNavRail`) dengan item Beranda, Jelajahi, Buat Postingan, Notifikasi (dengan badge hitungan), Mutualan, Profil, dan Pengaturan; di layar lebar (`>= 1280px`) Beranda menampilkan Right Rail (`#homeRightRail`) untuk ringkasan akun dan saran teman (`#suggestedUsersList`) tanpa mengganggu fokus kolom feed utama.
-- **Tablet & Ponsel (`< 1024px`):** Rail samping otomatis tersembunyi, digantikan oleh Top Bar minimal dan Liquid Glass Bottom Tab Dock (`#bottomTabNav`) yang menampung Beranda, Jelajahi, tombol Buat Postingan, Mutualan, dan Profil.
+- **Desktop (`>= 1024px`):** Left Navigation Rail tetap (`#desktopNavRail`) dengan item Beranda, Jelajahi, Buat Postingan, Notifikasi (dengan badge hitungan), Profil, dan Pengaturan; di layar lebar (`>= 1280px`) Beranda menampilkan Right Rail (`#homeRightRail`) untuk ringkasan akun dan saran teman (`#suggestedUsersList`) tanpa mengganggu fokus kolom feed utama.
+- **Tablet & Ponsel (`< 1024px`):** Rail samping otomatis tersembunyi, digantikan oleh Top Bar minimal dan Liquid Glass Bottom Tab Dock (`#bottomTabNav`) dengan 4 tab ringkas: Beranda, Jelajahi, Posting, dan Profil.
 
 ---
 
@@ -49,7 +49,7 @@ Seluruh fungsi aplikasi dipisahkan menjadi alur halaman dan komponen yang jelas 
    - `#appSection` tetap tersembunyi (`hidden`) hingga sesi valid selesai dimuat; selama mode `PASSWORD_RECOVERY`, dashboard tetap terkunci agar pengguna tidak bisa melewati verifikasi reset password.
 2. **Home / Feed (`#viewHome`):**
    - Quick compose trigger (`#quickComposeTrigger`) membuka modal `#createPostModal`.
-   - Segmented scope filter (`Semua`, `Mengikuti`, `Mutualan`), pengurutan (`Terbaru`, `Terlama`, `Terpopuler`), tombol reset filter, dan paginasi feed bertahap per `10` postingan (`FEED_PAGE_SIZE = 10`, `#loadMorePostsBtn`).
+   - Segmented scope filter (`Semua`, `Mengikuti`), pengurutan (`Terbaru`, `Terlama`, `Terpopuler`), tombol reset filter, dan paginasi feed bertahap per `10` postingan (`FEED_PAGE_SIZE = 10`, `#loadMorePostsBtn`).
    - Post card terstruktur: header avatar & info author + waktu, badge relasi, tombol follow cepat, menu aksi `•••` (`Sembunyikan` / `Hapus`), media responsif/lazy, tombol Like, Komentar, dan Bookmark, serta caption dengan parsing `@mention` interaktif.
 3. **Create Post (`#createPostModal`):**
    - Dipisahkan menjadi modal khusus dengan input caption, autocomplete `@mention`, area pilih gambar/video, validasi tipe & ukuran file via `storageService.js`, preview media, tombol hapus pilihan media, dan progress bar upload.
@@ -61,7 +61,7 @@ Seluruh fungsi aplikasi dipisahkan menjadi alur halaman dan komponen yang jelas 
 6. **Search & Explore (`#viewExplore`):**
    - Kolom pencarian terpadu (`#exploreSearchInput`) dengan indikator loading state dan hasil ganda: daftar pengguna yang cocok (beserta status ban dan tombol ikuti) dan grid postingan 3 kolom yang dapat diklik untuk membuka `#postDetailModal`.
 7. **Settings (`#viewSettings`):**
-   - Dikelompokkan ala iOS settings list: ringkasan profil + tombol edit, email terdaftar, pintasan Koneksi & Mutualan, form ubah kata sandi inline (`#settingsPasswordForm`), tombol Keluar (`#settingsLogoutBtn`), serta opsi berbahaya Hapus Akun Permanen (`#deleteAccountButton` -> `#deleteAccountModal`).
+   - Dikelompokkan ala iOS settings list: ringkasan profil + tombol edit, email terdaftar, pintasan Daftar Koneksi, form ubah kata sandi inline (`#settingsPasswordForm`), tombol Keluar (`#settingsLogoutBtn`), serta opsi berbahaya Hapus Akun Permanen (`#deleteAccountButton` -> `#deleteAccountModal`).
 
 ---
 
@@ -119,7 +119,7 @@ Pengujian dilakukan langsung setelah seluruh perbaikan terakhir menggunakan **Ch
 | Klik `@mention` -> Profil Pengguna Lain & Follow | Klik tag `@tedi` menutup modal & membuka `#viewUserProfile` (`otherUserUsername: "tedi"`); tombol Follow/Unfollow berubah status dengan sinkron DB dan kembali ke status awal (`followToggleOk: true`) | Lulus |
 | Grid Profil & Detail Modal | Klik tile postingan di `#profileTabFeed` maupun `#explorePostsGrid` membuka `#postDetailModal` dan dapat ditutup bersih | Lulus |
 | Sembunyikan, Tampilkan Ulang & Hapus Post | Menu `Sembunyikan` memindahkan post dari feed ke tab Disembunyikan; `.btn-unhide-post` mengembalikannya ke feed; `#deletePostModal` menghapus post uji cleanly (`postDeleted: true`) | Lulus |
-| Search & Explore + Mutual + Settings + Logout | `#viewExplore` memuat `6` pengguna & `7` postingan; filter `"tedi"` menyaring ke `["tedi"]`; `#connectionsModal` terbuka; `#viewSettings` menampilkan email & `#settingsPasswordForm`; konfirmasi Logout mengembalikan ke `#authSection` | Lulus |
+| Search & Explore + Koneksi + Settings + Logout | `#viewExplore` memuat `6` pengguna & `7` postingan; filter `"tedi"` menyaring ke `["tedi"]`; seluruh tab Mutualan terkonfirmasi terhapus (`noMutualTabs: true`, 4 tab bottom dock); `#connectionsModal` terbuka (`Pengikut`, `Mengikuti`, `Temukan`); `#viewSettings` menampilkan email & `#settingsPasswordForm`; konfirmasi Logout mengembalikan ke `#authSection` | Lulus |
 
 ### 6.4 Pengujian Responsif (35 Pengujian Viewport: 7 Layar × 5 Resolusi)
 Diujikan pada resolusi **1920×1080**, **1366×768**, **768×1024**, **390×844**, dan **360×800** pada layar `auth`, `home`, `explore`, `notifications`, `profile`, `settings`, dan `admin.html`:
@@ -144,6 +144,6 @@ Tidak ditemukan error JavaScript atau kerusakan UI pada seluruh alur yang dapat 
 ## 8. Rekomendasi Lanjutan
 
 1. **Uji Manual Alur Berdampak Permanen:** Lakukan verifikasi manual satu kali pada akun uji tersendiri untuk: upload foto profil dengan zoom slider, upload foto/video pada `#createPostModal`, registrasi akun baru, serta reset kata sandi via email OTP.
-2. **Uji Panel Admin dengan Akun `app_admins`:** Masuk ke `admin.html` menggunakan akun admin terdaftar untuk memverifikasi statistik, moderasi pengguna/postingan, dan visualisasi kartu admin setelah pembaruan `style.css?v=27`.
+2. **Uji Panel Admin dengan Akun `app_admins`:** Masuk ke `admin.html` menggunakan akun admin terdaftar untuk memverifikasi statistik, moderasi pengguna/postingan, dan visualisasi kartu admin setelah pembaruan `style.css?v=28`.
 3. **Pengujian Paginasi > 10 Postingan:** Apabila postingan di feed sudah melebihi 10 item, pastikan klik tombol `"Muat Lebih Banyak"` menambah batch 10 item berikutnya dengan lancar.
 4. **Optimasi Tambahan (Opsional):** Jika ke depan database postingan dan jumlah pengguna bertambah besar, pertimbangkan migrasi query pencarian & paginasi feed ke server-side cursor pagination Supabase agar beban unduh awal tetap ringan.

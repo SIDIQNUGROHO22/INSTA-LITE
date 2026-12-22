@@ -157,7 +157,7 @@ let rawFeedPosts = [];
 const userProfilesCache = new Map();
 let feedSearchKeyword = "";
 let feedSortCriteria = "newest";
-let feedScopeFilter = "all"; // "all" | "following" | "mutual"
+let feedScopeFilter = "all"; // "all" | "following"
 let feedVisibleLimit = FEED_PAGE_SIZE;
 let exploreSearchTimer = null;
 let exploreUsersSeq = 0;
@@ -180,7 +180,7 @@ const likingPostsSet = new Set();
 const bookmarkingPostsSet = new Set();
 const hidingPostsSet = new Set();
 const followingInFlightSet = new Set();
-let activeConnectionsTab = "mutual";
+let activeConnectionsTab = "followers";
 let connectionsSearchKeyword = "";
 let connectionsSearchTimer = null;
 let connectionsRenderSeq = 0;
@@ -910,10 +910,6 @@ document.querySelectorAll(".rail-nav-btn[data-nav-action]").forEach(btn => {
   btn.addEventListener("click", () => {
     const action = btn.dataset.navAction;
     if (action === "create") openCreatePostModal();
-    if (action === "mutual") {
-      syncNavHighlight("mutual");
-      openConnectionsModal("mutual");
-    }
   });
 });
 
@@ -923,9 +919,6 @@ document.querySelectorAll(".bottom-tab-btn[data-bottom-tab]").forEach(btn => {
     const tab = btn.dataset.bottomTab;
     if (tab === "create") {
       openCreatePostModal();
-    } else if (tab === "mutual") {
-      syncNavHighlight("mutual");
-      openConnectionsModal("mutual");
     } else {
       navigateToView(tab || "home", { focusSearch: tab === "explore" });
     }
@@ -944,7 +937,7 @@ $("navNotificationBtn")?.addEventListener("click", () => navigateToView("notific
 $("navSettingsBtn")?.addEventListener("click", () => navigateToView("settings"));
 $("openSettingsFromProfileBtn")?.addEventListener("click", () => navigateToView("settings"));
 $("settingsEditProfileBtn")?.addEventListener("click", () => $("toggleEditProfileBtn")?.click());
-$("settingsOpenConnectionsBtn")?.addEventListener("click", () => openConnectionsModal("mutual"));
+$("settingsOpenConnectionsBtn")?.addEventListener("click", () => openConnectionsModal("followers"));
 $("settingsLogoutBtn")?.addEventListener("click", () => openModal("logoutModal"));
 $("railLogoutBtn")?.addEventListener("click", () => openModal("logoutModal"));
 
@@ -1477,9 +1470,8 @@ function updateMyPostsCountBadge() {
 function updateRightRailSummary() {
   if (!currentUser) return;
   const count = rawFeedPosts.filter(p => p.user_id === currentUser.id).length;
-  const mutualCount = getMutualUidList().length;
   const statsEl = $("rightRailStats");
-  if (statsEl) statsEl.textContent = `${count} Postingan • ${mutualCount} Mutual`;
+  if (statsEl) statsEl.textContent = `${count} Postingan • ${userFollowersSet.size} Pengikut`;
 }
 
 async function fetchAndCacheUserProfile(uid) {
@@ -1755,8 +1747,6 @@ function getFilteredFeedPosts() {
 
   if (feedScopeFilter === "following") {
     filtered = filtered.filter(post => post.user_id === currentUser?.id || userFollowingSet.has(post.user_id));
-  } else if (feedScopeFilter === "mutual") {
-    filtered = filtered.filter(post => userFollowingSet.has(post.user_id) && userFollowersSet.has(post.user_id));
   }
 
   const keyword = (feedSearchKeyword || "").trim().toLowerCase();
@@ -1838,8 +1828,6 @@ function renderFilteredFeed() {
         emptySearchText.textContent = `Tidak ada postingan untuk "${safeText(keyword)}".`;
       } else if (feedScopeFilter === "following") {
         emptySearchText.textContent = "Belum ada postingan dari akun yang Anda ikuti.";
-      } else if (feedScopeFilter === "mutual") {
-        emptySearchText.textContent = "Belum ada postingan dari akun mutualan Anda.";
       } else {
         emptySearchText.textContent = "Tidak ada postingan yang sesuai dengan filter.";
       }
@@ -2258,7 +2246,7 @@ $("clearExploreSearchBtn")?.addEventListener("click", () => {
   renderExploreView();
 });
 
-$("exploreOpenMutualsBtn")?.addEventListener("click", () => openConnectionsModal("mutual"));
+$("exploreOpenMutualsBtn")?.addEventListener("click", () => openConnectionsModal("followers"));
 
 /* ==========================================================================
    9. LOGOUT, HAPUS POSTINGAN & HAPUS AKUN
@@ -3681,8 +3669,7 @@ async function renderConnectionsList() {
     }
   } else {
     let targetUids = [];
-    if (activeConnectionsTab === "mutual") targetUids = getMutualUidList();
-    else if (activeConnectionsTab === "followers") targetUids = Array.from(userFollowersSet);
+    if (activeConnectionsTab === "followers") targetUids = Array.from(userFollowersSet);
     else if (activeConnectionsTab === "following") targetUids = Array.from(userFollowingSet);
     users = await fetchUsersByIds(targetUids);
     if (reqSeq !== connectionsRenderSeq) return;
@@ -3705,9 +3692,6 @@ async function renderConnectionsList() {
       if (keyword) {
         if (emptyTitle) emptyTitle.textContent = "Pengguna Tidak Ditemukan";
         if (emptyDesc) emptyDesc.textContent = `Tidak ada akun yang cocok dengan pencarian "${safeText(rawQuery)}".`;
-      } else if (activeConnectionsTab === "mutual") {
-        if (emptyTitle) emptyTitle.textContent = "Belum Ada Mutualan";
-        if (emptyDesc) emptyDesc.textContent = "Saling ikuti dengan pengguna lain untuk menjadi mutualan.";
       } else if (activeConnectionsTab === "followers") {
         if (emptyTitle) emptyTitle.textContent = "Belum Ada Pengikut";
         if (emptyDesc) emptyDesc.textContent = "Bagikan momen menarik agar pengguna lain mengikuti Anda.";
@@ -3789,7 +3773,7 @@ function switchConnectionsTab(tabName) {
   renderConnectionsList();
 }
 
-function openConnectionsModal(tabName = "mutual") {
+function openConnectionsModal(tabName = "followers") {
   connectionsSearchKeyword = "";
   const input = $("connectionsSearchInput");
   if (input) input.value = "";
@@ -3805,7 +3789,7 @@ $("openDiscoverUsersBtn")?.addEventListener("click", () => openConnectionsModal(
 
 document.querySelectorAll(".connections-tab-btn").forEach(btn => {
   btn.addEventListener("click", () => {
-    switchConnectionsTab(btn.dataset.connectionsTab || "mutual");
+    switchConnectionsTab(btn.dataset.connectionsTab || "followers");
   });
 });
 

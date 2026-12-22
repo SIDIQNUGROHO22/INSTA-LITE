@@ -2868,7 +2868,7 @@ body.has-bottom-nav {
   left: 50%;
   bottom: calc(10px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  width: min(calc(100% - 20px), 440px);
+  width: min(calc(100% - 20px), 380px);
   z-index: 90;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.28) 100%);
   backdrop-filter: blur(22px) saturate(190%) brightness(1.04);
@@ -2884,7 +2884,8 @@ body.has-bottom-nav {
 
 .bottom-tab-list {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   align-items: center;
   gap: 3px;
 }
